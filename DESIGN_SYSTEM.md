@@ -1,8 +1,10 @@
 # MAROS Design System
 
+> **مرجعية التوثيق (2026-11-22):** المجلد `design system/` هو المصدر المحدَّث للتصميم (الوصف + التوكنز + HTML). هذا الملف سجل تاريخي من القالب المرجعي (مسارات `src/...` القديمة)؛ قيم الألوان فيه **مُزامَنة** مع التطبيق بعد تعديل التباين AA في 2026-11-22. عند أي تعديل، عدّل `design system/` أولًا ثم انسخ القيم إلى `app/maros-theme.css` و`DESIGN_TOKENS.json` وهذا الملف.
+>
 > Implementation-based design specification for the MAROS delivery-first pharmacy app.
 > Every value below was read from the project source. Each value is labeled **verified** (read directly from source), **inferred** (derived/computed from a verified value), or **not_verified**.
-> Source of truth for colors/typography: `src/styles.css`. Shared components: `src/components/maros.tsx`, `src/components/auth.tsx`.
+> Original template source of truth for colors/typography: `src/styles.css` (Next port: `app/maros-theme.css`). Shared components: `src/components/maros.tsx` (Next port: `components/maros.jsx`), `src/components/auth.tsx` (Next port: `components/auth.jsx`).
 
 ---
 
@@ -35,12 +37,12 @@ All colors are defined as **oklch** custom properties in `src/styles.css:45-77` 
 | Token | oklch (verified) | HEX (inferred) | RGB (inferred) | Usage | Source |
 |---|---|---|---|---|---|
 | `--navy` | `oklch(0.3 0.09 255)` | `#062D59` | 6,45,89 | Primary brand, headings, primary buttons, `--primary` | `src/styles.css:47` |
-| `--brand-blue` | `oklch(0.6 0.15 252)` | `#2F82D6` | 47,130,214 | Links, focus rings, info accents, `--ring` | `src/styles.css:48` |
-| `--teal` | `oklch(0.69 0.12 180)` | `#1EB39E` | 30,179,158 | Secondary action, cart badge, success-ish accents, map pin icons | `src/styles.css:49` |
+| `--brand-blue` | `oklch(0.54 0.14 255)` | `#2D6FBE` | 45, 111, 190 | Links, focus rings, info accents, `--ring` | `src/styles.css:48` |
+| `--teal` | `oklch(0.54 0.11 178)` | `#00836F` | 0, 131, 111 | Secondary action, cart badge, success-ish accents, map pin icons | `src/styles.css:49` |
 | `--soft-blue` | `oklch(0.963 0.012 245)` | `#ECF4FB` | 236,244,251 | Info/tinted surfaces, `--secondary`, auth banner | `src/styles.css:50` |
 | `--soft-teal` | `oklch(0.97 0.02 180)` | `#E8FAF5` | 232,250,245 | Positive tinted surfaces, `--accent` | `src/styles.css:51` |
 | `--success` | `oklch(0.55 0.13 152)` | `#22864A` | 34,134,74 | "مفتوحة" / confirmed states | `src/styles.css:52` |
-| `--warning` | `oklch(0.62 0.16 60)` | `#C96900` | 201,105,0 | Low stock, missing address | `src/styles.css:53` |
+| `--warning` | `oklch(0.54 0.12 55)` | `#A3591C` | 163, 89, 28 | Low stock, missing address | `src/styles.css:53` |
 | `--soft-warning` | `oklch(0.97 0.03 80)` | `#FFF3DF` | 255,243,223 | Warning badge background | `src/styles.css:54` |
 | `--soft-error` | `oklch(0.96 0.02 25)` | `#FFEDEB` | 255,237,235 | Error message background | `src/styles.css:55` |
 
@@ -58,9 +60,9 @@ All colors are defined as **oklch** custom properties in `src/styles.css:45-77` 
 | `--muted-foreground` | `oklch(0.55 0.04 257)` | `#637389` | Secondary text, placeholders |
 | `--accent` | `var(--soft-teal)` | `#E8FAF5` | Accent surface |
 | `--accent-foreground` | `oklch(0.42 0.08 180)` | `#005B4F` | Text on accent / "in stock" badge |
-| `--destructive` | `oklch(0.58 0.15 25)` | `#C34F4B` | Errors, delete icons, favorite heart (filled) |
+| `--destructive` | `oklch(0.54 0.13 25)` | `#AD4B47` | Errors, delete icons, favorite heart (filled) |
 | `--border` / `--input` | `oklch(0.93 0.013 255)` | `#E2E8F1` | Borders, inputs |
-| `--ring` | `var(--brand-blue)` | `#2F82D6` | Focus ring |
+| `--ring` | `var(--brand-blue)` | `#2D6FBE` | Focus ring |
 
 ### Interactive states (verified from components)
 

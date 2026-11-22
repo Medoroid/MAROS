@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   ChevronLeft,
@@ -107,9 +107,9 @@ export function AppShell({ children }) {
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-30 hidden border-b bg-card md:block">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 lg:gap-6 lg:px-6">
           <Logo />
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center gap-0.5 lg:gap-1">
             {nav
               .slice(0, 4)
               .filter((item) => item.to !== "/cart")
@@ -118,7 +118,7 @@ export function AppShell({ children }) {
                   key={item.to}
                   href={item.to}
                   className={cn(
-                    "rounded-md px-3 py-2 text-sm font-semibold",
+                    "rounded-md px-2 py-2 text-sm font-semibold lg:px-3",
                     isActive(path, item.to) ? "bg-secondary text-navy" : "text-muted-foreground hover:text-navy",
                   )}
                 >
@@ -126,8 +126,10 @@ export function AppShell({ children }) {
                 </Link>
               ))}
           </nav>
-          <div className="ms-auto flex items-center gap-2">
-            <AddressPicker compact />
+          <div className="ms-auto flex items-center gap-1 lg:gap-2">
+            <div className="hidden lg:block">
+              <AddressPicker compact />
+            </div>
             <Link
               href="/favorites"
               className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-muted"
@@ -148,19 +150,19 @@ export function AppShell({ children }) {
               )}
             </Link>
             <Link
-              href="/login"
+              href="/account"
               className="flex h-10 items-center gap-2 rounded-md px-2 text-sm font-semibold text-navy hover:bg-muted"
-              aria-label="تسجيل الدخول"
+              aria-label="حسابي"
             >
               <User className="size-5" />
-              <span>تسجيل الدخول</span>
+              <span className="hidden xl:inline">حسابي</span>
             </Link>
             <Link
               href="/cart"
-              className="relative flex h-10 items-center gap-2 rounded-md bg-navy px-4 text-sm font-semibold text-primary-foreground"
+              className="relative flex h-10 items-center gap-2 rounded-md bg-navy px-3 text-sm font-semibold text-primary-foreground lg:px-4"
             >
-              <ShoppingBag className="size-4" /> السلة
-              {count > 0 && <span className="tabular rounded bg-teal px-1.5 text-xs">{count}</span>}
+              <ShoppingBag className="size-4" /> <span className="hidden lg:inline">السلة</span>
+              {count > 0 && <span className="tabular rounded bg-teal px-1.5 text-xs">{n(count)}</span>}
             </Link>
           </div>
         </div>
@@ -186,7 +188,7 @@ export function AppShell({ children }) {
                   <item.icon className="size-5" strokeWidth={active ? 2.4 : 1.8} />
                   {item.to === "/cart" && count > 0 && (
                     <span className="tabular absolute -end-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-teal px-1 text-[10px] text-primary-foreground">
-                      {count}
+                      {n(count)}
                     </span>
                   )}
                 </span>
@@ -319,14 +321,61 @@ export function Summary({ subtotal, fee, total }) {
 /* Cart rule — single pharmacy per cart                                */
 /* ------------------------------------------------------------------ */
 
+/** add-to-cart action + accessible pharmacy-conflict dialog.
+ *  Dialog contract: labelled modal role, Escape to dismiss, Tab focus trap,
+ *  initial focus on the first action and focus restored to the trigger. */
 export function useAddToCart() {
   const { add, replaceCartWith, cartPharmacyId } = useStore();
   const router = useRouter();
   const [pending, setPending] = useState(null);
+  const dialogRef = useRef(null);
+  const restoreRef = useRef(null);
+  const headingId = "cart-conflict-title";
+
+  const closeDialog = useCallback(() => {
+    setPending(null);
+    window.setTimeout(() => restoreRef.current?.focus?.(), 0);
+  }, []);
+
+  useEffect(() => {
+    if (!pending) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDialog();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const root = dialogRef.current;
+      if (!root) return;
+      const focusables = Array.from(
+        root.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const focusTimer = window.setTimeout(() => dialogRef.current?.querySelector("button")?.focus(), 0);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.clearTimeout(focusTimer);
+    };
+  }, [pending, closeDialog]);
 
   const addOffer = (offerId) => {
     const result = add(offerId);
-    if (result === "conflict") return setPending(offerId);
+    if (result === "conflict") {
+      restoreRef.current = document.activeElement;
+      return setPending(offerId);
+    }
     if (result === "missing") return toast.error("الدواء ده مش متاح دلوقتي.");
     if (result === "limit")
       return toast.error(`وصلت للحد الأقصى: ${n(MAX_QTY)} علب من نفس الدواء في الطلب الواحد.`);
@@ -341,22 +390,29 @@ export function useAddToCart() {
   const dialog = pending ? (
     <div
       className="fixed inset-0 z-50 grid place-items-end bg-navy/40 md:place-items-center"
-      onClick={() => setPending(null)}
+      onClick={closeDialog}
     >
-      <div className="w-full rounded-t-xl bg-card p-5 md:max-w-md md:rounded-xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-base font-bold text-navy">السلة فيها طلب من صيدلية تانية</h3>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        className="w-full rounded-t-xl bg-card p-5 md:max-w-md md:rounded-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id={headingId} className="text-base font-bold text-navy">السلة فيها طلب من صيدلية تانية</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           كل طلب بيتوصل من صيدلية واحدة. سلتك الحالية من {getPharmacy(cartPharmacyId)?.name}. لو كملت، هنفضّي السلة ونبدأ
           طلب جديد من {getPharmacy(getOffer(pending).pharmacyId)?.name}.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Btn variant="outline" onClick={() => setPending(null)}>
+          <Btn variant="outline" onClick={closeDialog}>
             خليني في سلتي
           </Btn>
           <Btn
             onClick={() => {
               replaceCartWith(pending);
-              setPending(null);
+              closeDialog();
               toast.success("بدأنا سلة جديدة");
             }}
           >

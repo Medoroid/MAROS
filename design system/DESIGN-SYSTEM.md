@@ -32,12 +32,12 @@
 | Token | CSS var | Tailwind class | Value | Use |
 | --- | --- | --- | --- | --- |
 | Navy | `--navy` | `bg-navy` `text-navy` | `oklch(0.3 0.09 255)` | Primary brand, headings, primary buttons |
-| Brand Blue | `--brand-blue` | `text-brand-blue` | `oklch(0.6 0.15 252)` | Focus ring, links, «روشتة» accents |
-| Teal | `--teal` | `bg-teal` `text-teal` | `oklch(0.69 0.12 180)` | Secondary accent, badges, logo mark, active indicators |
+| Brand Blue | `--brand-blue` | `text-brand-blue` | `oklch(0.54 0.14 255)` | Focus ring, links, «روشتة» accents |
+| Teal | `--teal` | `bg-teal` `text-teal` | `oklch(0.54 0.11 178)` | Secondary accent, badges, logo mark, active indicators |
 | Soft Blue | `--soft-blue` | `bg-soft-blue` | `oklch(0.963 0.012 245)` | Tinted fills, thumbnails |
 | Soft Teal | `--soft-teal` | `bg-soft-teal` | `oklch(0.97 0.02 180)` | «متوفر» badge, accent surfaces |
 | Success | `--success` | `text-success` | `oklch(0.55 0.13 152)` | Positive states |
-| Warning | `--warning` | `text-warning` | `oklch(0.62 0.16 60)` | «كمية محدودة», alerts |
+| Warning | `--warning` | `text-warning` | `oklch(0.54 0.12 55)` | «كمية محدودة», alerts |
 | Soft Warning | `--soft-warning` | `bg-soft-warning` | `oklch(0.97 0.03 80)` | Warning badge fills |
 | Soft Error | `--soft-error` | `bg-soft-error` | `oklch(0.96 0.02 25)` | Error banner fills |
 
@@ -56,7 +56,7 @@
 | muted-foreground | `oklch(0.55 0.04 257)` | `text-muted-foreground` | Secondary text, labels |
 | accent | `= --soft-teal` | `bg-accent` | |
 | accent-foreground | `oklch(0.42 0.08 180)` | `text-accent-foreground` | |
-| destructive | `oklch(0.58 0.15 25)` | `bg-destructive` | Red, white text |
+| destructive | `oklch(0.54 0.13 25)` | `bg-destructive` | Red, white text |
 | border / input | `oklch(0.93 0.013 255)` | `border` `border-input` | Default border is set globally on `*` |
 | ring | `= --brand-blue` | `ring-ring` | Focus: `focus-visible:ring-1 ring-ring` |
 
@@ -189,11 +189,11 @@ Button, Badge, Card, Input, Textarea, Label, Select, Checkbox, Switch, Slider, D
 You are building UI for MAROS, an Arabic RTL pharmacy marketplace (Egypt, EGP).
 Stack: React 19 + TanStack Router + Tailwind CSS v4 + shadcn-style ui components, lucide-react icons, sonner toasts.
 Follow these design tokens exactly:
-- Colors (OKLCH): navy oklch(0.3 0.09 255) = primary CTA + headings; brand-blue oklch(0.6 0.15 252) = ring/links;
-  teal oklch(0.69 0.12 180) = accent; soft-blue oklch(0.963 0.012 245) and soft-teal oklch(0.97 0.02 180) = tinted fills;
-  success oklch(0.55 0.13 152), warning oklch(0.62 0.16 60) with soft-warning oklch(0.97 0.03 80), soft-error oklch(0.96 0.02 25);
+- Colors (OKLCH): navy oklch(0.3 0.09 255) = primary CTA + headings; brand-blue oklch(0.54 0.14 255) = ring/links;
+  teal oklch(0.54 0.11 178) = accent; soft-blue oklch(0.963 0.012 245) and soft-teal oklch(0.97 0.02 180) = tinted fills;
+  success oklch(0.55 0.13 152), warning oklch(0.54 0.12 55) with soft-warning oklch(0.97 0.03 80), soft-error oklch(0.96 0.02 25);
   background oklch(0.983 0.005 250), card #fff, muted oklch(0.965 0.006 250), muted-foreground oklch(0.55 0.04 257),
-  border oklch(0.93 0.013 255), destructive oklch(0.58 0.15 25).
+  border oklch(0.93 0.013 255), destructive oklch(0.54 0.13 25).
 - Fonts: Cairo (body, weights 400-700, max 700), Outfit for Latin brand text (font-brand).
 - Radius base 10px; buttons/inputs use rounded-md (8px); dialogs rounded-xl (14px). Cards: flat, 1px border, shadow 0 1px 2px navy/6% (use "surface" utility).
 - Heights: buttons/inputs h-11, auth h-12, search h-14, header/bottom-nav h-16, container max-w-6xl.

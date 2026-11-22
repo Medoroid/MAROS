@@ -15,12 +15,12 @@
 :root {
   /* Brand */
   --navy: oklch(0.3 0.09 255);
-  --brand-blue: oklch(0.6 0.15 252);
-  --teal: oklch(0.69 0.12 180);
+  --brand-blue: oklch(0.54 0.14 255);
+  --teal: oklch(0.54 0.11 178);
   --soft-blue: oklch(0.963 0.012 245);
   --soft-teal: oklch(0.97 0.02 180);
   --success: oklch(0.55 0.13 152);
-  --warning: oklch(0.62 0.16 60);
+  --warning: oklch(0.54 0.12 55);
   --soft-warning: oklch(0.97 0.03 80);
   --soft-error: oklch(0.96 0.02 25);
 
@@ -34,7 +34,7 @@
   --muted-foreground: oklch(0.55 0.04 257);
   --accent: oklch(0.97 0.02 180);
   --accent-foreground: oklch(0.42 0.08 180);
-  --destructive: oklch(0.58 0.15 25);
+  --destructive: oklch(0.54 0.13 25);
   --border: oklch(0.93 0.013 255);
   --ring: var(--brand-blue);
   --shadow-card: 0 1px 2px oklch(0.3 0.09 255 / 6%);
@@ -132,7 +132,7 @@ section { margin-bottom: 2.75rem; scroll-margin-top: 5.5rem; }
 .btn-primary { background: var(--navy); color: var(--primary-foreground); }
 .btn-primary:hover { background: oklch(0.3 0.09 255 / .9); }
 .btn-teal { background: var(--teal); color: var(--primary-foreground); }
-.btn-teal:hover { background: oklch(0.69 0.12 180 / .9); }
+.btn-teal:hover { background: oklch(0.54 0.11 178 / .9); }
 .btn-outline { background: var(--card); border-color: var(--border); color: var(--navy); }
 .btn-outline:hover { background: var(--muted); }
 .btn-ghost { background: transparent; color: var(--navy); }
@@ -148,7 +148,7 @@ section { margin-bottom: 2.75rem; scroll-margin-top: 5.5rem; }
 .badge-in { background: var(--soft-teal); color: var(--accent-foreground); }
 .badge-low { background: var(--soft-warning); color: var(--warning); }
 .badge-out { background: var(--muted); color: var(--muted-foreground); }
-.badge-rx { border: 1px solid oklch(0.6 0.15 252 / .3); background: var(--soft-blue); color: var(--brand-blue); }
+.badge-rx { border: 1px solid oklch(0.54 0.14 255 / .3); background: var(--soft-blue); color: var(--brand-blue); }
 .badge-count { border-radius: 9999px; background: var(--teal); color: var(--primary-foreground); min-width: 16px; height: 16px; padding-inline: .25rem; font-size: 10px; justify-content: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Nav pill / tabs ---------- */
@@ -201,7 +201,7 @@ table.tokens tr:last-child td { border-bottom: none; }
 .type-row .spec { color: var(--muted-foreground); white-space: nowrap; }
 
 /* ---------- Radius / motion ---------- */
-.radius-box { display: grid; place-items: center; height: 72px; background: var(--soft-blue); border: 1px solid oklch(0.6 0.15 252 / .25); color: var(--navy); font-size: 12px; font-weight: 600; }
+.radius-box { display: grid; place-items: center; height: 72px; background: var(--soft-blue); border: 1px solid oklch(0.54 0.14 255 / .25); color: var(--navy); font-size: 12px; font-weight: 600; }
 .motion-box { height: 56px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--secondary); color: var(--navy); font-size: 12px; font-weight: 600; }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .intro-rise { animation: intro-rise 800ms ease-out both; }
@@ -342,7 +342,7 @@ table.tokens tr:last-child td { border-bottom: none; }
           <div>
             <span class="muted text-sm" style="display:block;margin-bottom:.5rem">الشعار على خلفية داكنة كحلي (Splash On Navy):</span>
             <div style="display:inline-flex;align-items:center;gap:.75rem;padding:.75rem 1.25rem;background:var(--navy);border-radius:var(--radius-md)">
-              <div style="width:36px;height:36px;display:grid;place-items:center;background:white;border-radius:6px;border:1px solid rgba(30,179,158,0.4)">
+              <div style="width:36px;height:36px;display:grid;place-items:center;background:white;border-radius:6px;border:1px solid rgba(0, 131, 111,0.4)">
                 <img src="../public/images/logo%20c.png" alt="" aria-hidden="true" style="height:24px;width:auto;display:block" />
               </div>
               <img src="../public/images/logo%20n.png" alt="MAROS" style="height:16px;width:auto;display:block;filter:brightness(0) invert(1)" />
@@ -357,12 +357,12 @@ table.tokens tr:last-child td { border-bottom: none; }
         <p class="section-desc">Navy هو لون الإجراء الأساسي والعناوين فقط، وTeal لمسات تمييز — لا يُستخدم Teal كزر رئيسي أبدًا.</p>
         <div class="grid-4">
           <div class="swatch"><div class="chip" style="background:var(--navy)"></div><div class="meta"><span class="name">Navy</span><code class="val">oklch(0.3 0.09 255)</code><span class="val text-sm">bg-navy · text-navy</span></div></div>
-          <div class="swatch"><div class="chip" style="background:var(--brand-blue)"></div><div class="meta"><span class="name">Brand Blue</span><code class="val">oklch(0.6 0.15 252)</code><span class="val text-sm">ring · links · روشتة</span></div></div>
-          <div class="swatch"><div class="chip" style="background:var(--teal)"></div><div class="meta"><span class="name">Teal</span><code class="val">oklch(0.69 0.12 180)</code><span class="val text-sm">bg-teal · accent</span></div></div>
+          <div class="swatch"><div class="chip" style="background:var(--brand-blue)"></div><div class="meta"><span class="name">Brand Blue</span><code class="val">oklch(0.54 0.14 255)</code><span class="val text-sm">ring · links · روشتة</span></div></div>
+          <div class="swatch"><div class="chip" style="background:var(--teal)"></div><div class="meta"><span class="name">Teal</span><code class="val">oklch(0.54 0.11 178)</code><span class="val text-sm">bg-teal · accent</span></div></div>
           <div class="swatch"><div class="chip" style="background:var(--soft-blue)"></div><div class="meta"><span class="name">Soft Blue</span><code class="val">oklch(0.963 0.012 245)</code><span class="val text-sm">bg-soft-blue</span></div></div>
           <div class="swatch"><div class="chip" style="background:var(--soft-teal)"></div><div class="meta"><span class="name">Soft Teal</span><code class="val">oklch(0.97 0.02 180)</code><span class="val text-sm">bg-soft-teal</span></div></div>
           <div class="swatch"><div class="chip" style="background:var(--success)"></div><div class="meta"><span class="name">Success</span><code class="val">oklch(0.55 0.13 152)</code><span class="val text-sm">text-success</span></div></div>
-          <div class="swatch"><div class="chip" style="background:var(--warning)"></div><div class="meta"><span class="name">Warning</span><code class="val">oklch(0.62 0.16 60)</code><span class="val text-sm">text-warning</span></div></div>
+          <div class="swatch"><div class="chip" style="background:var(--warning)"></div><div class="meta"><span class="name">Warning</span><code class="val">oklch(0.54 0.12 55)</code><span class="val text-sm">text-warning</span></div></div>
           <div class="swatch"><div class="chip" style="background:var(--soft-warning)"></div><div class="meta"><span class="name">Soft Warning</span><code class="val">oklch(0.97 0.03 80)</code><span class="val text-sm">bg-soft-warning</span></div></div>
           <div class="swatch"><div class="chip" style="background:var(--soft-error)"></div><div class="meta"><span class="name">Soft Error</span><code class="val">oklch(0.96 0.02 25)</code><span class="val text-sm">bg-soft-error</span></div></div>
         </div>
@@ -385,7 +385,7 @@ table.tokens tr:last-child td { border-bottom: none; }
               <tr><td>muted</td><td><code>oklch(0.965 0.006 250)</code></td><td><code>bg-muted</code></td><td>Hover / معطل</td></tr>
               <tr><td>muted-foreground</td><td><code>oklch(0.55 0.04 257)</code></td><td><code>text-muted-foreground</code></td><td>نص ثانوي وتسميات</td></tr>
               <tr><td>accent</td><td><code>= --soft-teal</code></td><td><code>bg-accent</code></td><td>أسطح مميزة</td></tr>
-              <tr><td>destructive</td><td><code>oklch(0.58 0.15 25)</code></td><td><code>bg-destructive</code></td><td>أخطاء وحذف</td></tr>
+              <tr><td>destructive</td><td><code>oklch(0.54 0.13 25)</code></td><td><code>bg-destructive</code></td><td>أخطاء وحذف</td></tr>
               <tr><td>border / input</td><td><code>oklch(0.93 0.013 255)</code></td><td><code>border</code></td><td>حدود كل شيء</td></tr>
               <tr><td>ring</td><td><code>= --brand-blue</code></td><td><code>ring-ring</code></td><td>حلقة التركيز focus-visible</td></tr>
             </tbody>
@@ -657,12 +657,12 @@ table.tokens tr:last-child td { border-bottom: none; }
         <div class="surface" style="padding:1.25rem">
           <pre class="mono" style="white-space:pre-wrap;line-height:1.8;color:var(--foreground);direction:ltr;text-align:left">You are building UI for MAROS, an Arabic RTL pharmacy marketplace (Egypt, EGP).
 Stack: React 19 + TanStack Router + Tailwind CSS v4 + shadcn-style ui, lucide-react, sonner.
-Colors (OKLCH): navy oklch(0.3 0.09 255) = primary CTA + headings; brand-blue oklch(0.6 0.15 252) = ring/links;
-teal oklch(0.69 0.12 180) = accent; soft-blue oklch(0.963 0.012 245); soft-teal oklch(0.97 0.02 180);
-success oklch(0.55 0.13 152); warning oklch(0.62 0.16 60) + soft-warning oklch(0.97 0.03 80);
+Colors (OKLCH): navy oklch(0.3 0.09 255) = primary CTA + headings; brand-blue oklch(0.54 0.14 255) = ring/links;
+teal oklch(0.54 0.11 178) = accent; soft-blue oklch(0.963 0.012 245); soft-teal oklch(0.97 0.02 180);
+success oklch(0.55 0.13 152); warning oklch(0.54 0.12 55) + soft-warning oklch(0.97 0.03 80);
 soft-error oklch(0.96 0.02 25); background oklch(0.983 0.005 250); card #fff;
 muted oklch(0.965 0.006 250); muted-foreground oklch(0.55 0.04 257); border oklch(0.93 0.013 255);
-destructive oklch(0.58 0.15 25). Fonts: Cairo 400-700 (max 700); Outfit for Latin brand text.
+destructive oklch(0.54 0.13 25). Fonts: Cairo 400-700 (max 700); Outfit for Latin brand text.
 Radius: base 10px; buttons/inputs rounded-md 8px; dialogs rounded-xl 14px. Cards flat: 1px border + 0 1px 2px navy/6%.
 Heights: buttons/inputs h-11; auth h-12; search h-14; header/bottom-nav h-16; container max-w-6xl.
 RTL with logical classes (ms/me, text-start); numbers tabular-nums; currency via egp(); merge classes with cn().

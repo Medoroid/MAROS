@@ -16,9 +16,15 @@ export function HomeScreen() {
   const unread = unreadCount();
 
   const active = orders.find((o) => o.status !== "delivered");
+  // Resolve ids first and drop any medicine no longer in the catalog so a
+  // stale stored order can never crash the home screen.
   const recentMeds = Array.from(
     new Set(orders.flatMap((o) => o.lines.map((l) => l.offerId.split("-")[1] ?? ""))),
-  ).slice(0, 6);
+  )
+    .map((id) => getMedicine(id))
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((m) => m.id);
 
   return (
     <>

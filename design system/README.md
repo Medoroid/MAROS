@@ -43,11 +43,11 @@
 
 ## Repo status note
 
-**Applied (2026-10-19):** the system is now wired into the app and used by all auth screens.
+**Applied and synced (2026-11-22):** the system is wired into every screen — auth routes and the full patient journey.
 
 - `app/maros-theme.css` = copy of `styles/maros-theme.css`, imported from `app/globals.css`.
 - `app/layout.js` → `<html lang="ar" dir="rtl">` + Cairo/Outfit (Google Fonts, weights ≤ 700).
-- Built pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/welcome` (components in `components/auth.jsx`, `components/maros.jsx`).
-- Still **not** styled: `app/page.js` (the create-next-app starter home) — non-auth routes have not been built yet.
+- Auth pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/welcome` (`components/auth.jsx`).
+- All patient routes (`/`, `/search`, `/medicine/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`, `/favorites`, `/addresses`, `/addresses/edit`, `/prescription/[id]`, `/account`, `/notifications`) plus designed 404/error pages use this system.
 
-**Build note:** the CSS minifier converts OKLCH → HEX at build time. In-gamut tokens land exactly on the documented hex values; the out-of-gamut `--warning` shifts slightly (`oklch(0.62 0.16 60)` → `#C66C00` instead of the documented `#C96900`). OKLCH stays canonical in source.
+**AA contrast update (2026-11-22):** `--teal`, `--brand-blue`, `--warning` and `--destructive` were darkened to pass WCAG AA (white-on-teal 5.09:1, blue-on-white 5.10:1, warning-on-soft-warning 4.82:1, destructive-on-soft-error 4.77:1). OKLCH is canonical; HEX/RGB values in the token files are computed conversions. A browser minifier may gamut-map slightly differently — trust the OKLCH source and verify computed contrast in the browser when in doubt.

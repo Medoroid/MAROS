@@ -87,12 +87,12 @@ app/
 components/
   maros.jsx            ← shared product components (recipes: docs/COMPONENTS.md)
 lib/
-  format.js            ← n() / egp()
+  data.js              ← catalog + n() / egp() formatting helpers
 ```
 
 ## 5. Verification checklist
 
-- [ ] `bg-navy` renders `oklch(0.3 0.09 255)` (deep navy), `bg-teal` renders `oklch(0.69 0.12 180)`.
+- [ ] `bg-navy` renders `oklch(0.3 0.09 255)` (deep navy), `bg-teal` renders `oklch(0.54 0.11 178)`.
 - [ ] Default `border` on any element is `#E2E8F1` without adding `border-border`.
 - [ ] A card with `className="surface"` shows white + 1px border + 10px radius + the faint shadow.
 - [ ] `<html>` is `lang="ar" dir="rtl"`; no `ml-/mr-/text-left/text-right` anywhere.

@@ -16,61 +16,61 @@ const KEY = "maros-state-v1";
 export const MAX_QTY = 3;
 
 /* ------------------------------------------------------------------ */
-/* Demo seed — review-only data so the screens render populated.       */
-/* Applied only when nothing is stored yet; clearing site data resets. */
+/* Demo seed — review-only data so every screen renders populated.     */
+/* Applied ONLY when nothing is stored yet. resetDemo() in /account     */
+/* restores this exact dataset by removing just `maros-state-v1`.       */
+/* Prices are computed from the demo catalog at load time so historical */
+/* order snapshots can never disagree with the current offers.         */
 /* ------------------------------------------------------------------ */
 
-const seedAddress = {
-  id: "a1",
-  label: "المنزل",
-  street: "شارع النيل — المعادي",
-  building: "12",
-  floor: "3",
-  apt: "8",
-  notes: "الباب الأزرق يمين الشقة",
-  phone: "01001234567",
+const demoAddresses = [
+  { id: "a1", label: "المنزل", street: "شارع النيل — المعادي", building: "12", floor: "3", apt: "8", notes: "الباب الأزرق يمين الشقة", phone: "01001234567" },
+  { id: "a2", label: "الشغل", street: "شارع عباس العقاد — مدينة نصر", building: "7", floor: "2", apt: "11", notes: "استلام عند البواب", phone: "01111111112" },
+  { id: "a3", label: "تاني", street: "شارع التحرير — الدقي", building: "21", floor: "5", apt: "4", notes: "", phone: "01222222223" },
+  { id: "a4", label: "المنزل", street: "شارع الهرم — الهرم", building: "3", floor: "1", apt: "6", notes: "الشقة المقابلة للمسجد", phone: "01555555554" },
+];
+
+/** Build a seed order from catalog offers — no invented totals. */
+const seedOrder = ({ id, createdAt, pharmacyId, lines, address, status, rxUploaded = false, payment = "cash" }) => {
+  const prices = {};
+  for (const [offerId] of lines) prices[offerId] = getOffer(offerId)?.price ?? 0;
+  const subtotal = lines.reduce((sum, [offerId, qty]) => sum + (getOffer(offerId)?.price ?? 0) * qty, 0);
+  const fee = getPharmacy(pharmacyId)?.deliveryFee ?? 0;
+  return {
+    id,
+    createdAt,
+    pharmacyId,
+    lines: lines.map(([offerId, qty]) => ({ offerId, qty })),
+    prices,
+    subtotal,
+    fee,
+    total: subtotal + fee,
+    address,
+    payment,
+    status,
+    rxUploaded,
+  };
 };
 
+/** 6 demo orders covering every status the model supports (no new statuses). */
 const seedOrders = [
-  {
-    id: "MR-482915",
-    createdAt: "2026-10-18T13:45:00.000Z",
-    pharmacyId: "p1",
-    lines: [
-      { offerId: "p1-m1", qty: 2 },
-      { offerId: "p1-m6", qty: 1 },
-    ],
-    prices: { "p1-m1": 72, "p1-m6": 39 },
-    subtotal: 183,
-    fee: 15,
-    total: 198,
-    address: seedAddress,
-    payment: "cash",
-    status: "out",
-    rxUploaded: false,
-  },
-  {
-    id: "MR-471308",
-    createdAt: "2026-10-11T18:20:00.000Z",
-    pharmacyId: "p2",
-    lines: [{ offerId: "p2-m8", qty: 1 }],
-    prices: { "p2-m8": 78 },
-    subtotal: 78,
-    fee: 10,
-    total: 88,
-    address: seedAddress,
-    payment: "cash",
-    status: "delivered",
-    rxUploaded: true,
-  },
+  seedOrder({ id: "MR-482915", createdAt: "2026-10-18T13:45:00.000Z", pharmacyId: "p1", lines: [["p1-m1", 2], ["p1-m6", 1]], address: demoAddresses[0], status: "out" }),
+  seedOrder({ id: "MR-482916", createdAt: "2026-10-20T09:10:00.000Z", pharmacyId: "p3", lines: [["p3-m4", 1]], address: demoAddresses[1], status: "awaiting_rx" }),
+  seedOrder({ id: "MR-482917", createdAt: "2026-10-21T14:30:00.000Z", pharmacyId: "p1", lines: [["p1-m2", 1], ["p1-m9", 2]], address: demoAddresses[0], status: "received" }),
+  seedOrder({ id: "MR-482918", createdAt: "2026-10-22T11:05:00.000Z", pharmacyId: "p5", lines: [["p5-m24", 1]], address: demoAddresses[2], status: "preparing", rxUploaded: true }),
+  seedOrder({ id: "MR-482919", createdAt: "2026-11-01T17:20:00.000Z", pharmacyId: "p2", lines: [["p2-m8", 1]], address: demoAddresses[0], status: "delivered", payment: "card_on_delivery" }),
+  seedOrder({ id: "MR-482920", createdAt: "2026-11-10T20:15:00.000Z", pharmacyId: "p1", lines: [["p1-m7", 1], ["p1-m10", 1]], address: demoAddresses[3], status: "delivered" }),
 ];
+
+/** Demo favorites — spread across categories, all with stable catalog ids. */
+const seedFavorites = ["m1", "m3", "m8", "m28"];
 
 const initial = {
   cart: [],
-  addresses: [seedAddress],
-  selectedAddressId: seedAddress.id,
+  addresses: demoAddresses,
+  selectedAddressId: demoAddresses[0].id,
   orders: seedOrders,
-  favorites: [],
+  favorites: seedFavorites,
   seen: {},
   ready: false,
 };
@@ -125,26 +125,33 @@ function sanitizeStored(raw) {
       : (next.addresses[0]?.id ?? null);
 
   if (Array.isArray(raw.orders)) {
-    next.orders = raw.orders.filter(
-      (o) =>
-        o &&
-        typeof o.id === "string" &&
-        typeof o.pharmacyId === "string" &&
-        getPharmacy(o.pharmacyId) &&
-        Array.isArray(o.lines) &&
-        o.lines.length > 0 &&
-        o.lines.every((l) => l && typeof l.offerId === "string" && Number.isInteger(l.qty) && l.qty >= 1) &&
-        o.prices &&
-        typeof o.prices === "object" &&
-        typeof o.subtotal === "number" &&
-        typeof o.fee === "number" &&
-        typeof o.total === "number" &&
-        o.address &&
-        typeof o.address.label === "string" &&
-        (o.payment === "cash" || o.payment === "card_on_delivery") &&
-        typeof o.status === "string" &&
-        Boolean(statusLabel[o.status]),
-    );
+    // Dedupe by id: malformed/duplicated storage can never double an order.
+    next.orders = [
+      ...new Map(
+        raw.orders
+          .filter(
+            (o) =>
+              o &&
+              typeof o.id === "string" &&
+              typeof o.pharmacyId === "string" &&
+              getPharmacy(o.pharmacyId) &&
+              Array.isArray(o.lines) &&
+              o.lines.length > 0 &&
+              o.lines.every((l) => l && typeof l.offerId === "string" && Number.isInteger(l.qty) && l.qty >= 1) &&
+              o.prices &&
+              typeof o.prices === "object" &&
+              typeof o.subtotal === "number" &&
+              typeof o.fee === "number" &&
+              typeof o.total === "number" &&
+              o.address &&
+              typeof o.address.label === "string" &&
+              (o.payment === "cash" || o.payment === "card_on_delivery") &&
+              typeof o.status === "string" &&
+              Boolean(statusLabel[o.status]),
+          )
+          .map((o) => [o.id, o]),
+      ).values(),
+    ];
   }
 
   if (Array.isArray(raw.favorites)) {
@@ -207,6 +214,20 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
+  /**
+   * Explicit demo reset (only called after a two-step confirmation in /account):
+   * removes this app's single localStorage key and reloads into the exact seed
+   * dataset. No other origin/domain key is touched.
+   */
+  const resetDemo = useCallback(() => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Storage may be blocked — a reload still rebuilds the in-memory seeds.
+    }
+    window.location.reload();
+  }, []);
+
   const ctx = {
     ...s,
     cartPharmacyId,
@@ -215,6 +236,7 @@ export function StoreProvider({ children }) {
      *  last time the notifications screen was opened. There is no push model. */
     unreadCount: () => s.orders.filter((o) => s.seen[o.id] !== o.status).length,
     markNotificationsSeen,
+    resetDemo,
     add: (offerId) => {
       const o = getOffer(offerId);
       if (!o) return "missing";
@@ -282,7 +304,9 @@ export function StoreProvider({ children }) {
       // saved address. Prices are snapshotted so history stays stable (§10).
       if (!s.cart.length) throw new Error("empty-cart");
       if (payment !== "cash" && payment !== "card_on_delivery") throw new Error("unsupported-payment");
-      if (!s.cartPharmacyId) throw new Error("no-pharmacy");
+      // Use the value derived from THIS render's state — `s` is the raw state
+      // object; `cartPharmacyId` lives on the context wrapper, not on `s`.
+      if (!cartPharmacyId) throw new Error("no-pharmacy");
       if (!s.addresses.length) throw new Error("no-address");
       if (s.cart.some((l) => !getOffer(l.offerId) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX_QTY))
         throw new Error("invalid-line");
@@ -300,7 +324,7 @@ export function StoreProvider({ children }) {
       const order = {
         id,
         createdAt: new Date().toISOString(),
-        pharmacyId: s.cartPharmacyId,
+        pharmacyId: cartPharmacyId,
         lines: s.cart.map((l) => ({ offerId: l.offerId, qty: l.qty })),
         prices,
         subtotal: t.subtotal,

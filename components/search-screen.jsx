@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Btn, Empty, MedicineThumb, Page, RxBadge, StockBadge, useAddToCart } from "@/components/maros";
 import { categories, egp, getMedicine, getPharmacy, medicines, n, offers, searchMedicines } from "@/lib/data";
@@ -13,6 +13,10 @@ const sorts = [
   { k: "near", l: "الأقرب" },
   { k: "price", l: "الأقل سعرًا" },
 ];
+
+/** Search history lives in its own key — it must never alter maros-state-v1. */
+const RECENT_KEY = "maros-recent-searches";
+const POPULAR = ["m1", "m2", "m8", "m6", "m10", "m14"];
 
 /** Search — ported from the reference template (src/routes/search.tsx).
  *  Query params: q, cat, sort (fast | near | price). */
@@ -28,7 +32,21 @@ export function SearchScreen() {
   const [text, setText] = useState(q ?? "");
   const [prevQ, setPrevQ] = useState(q);
   const [onlyAvail, setOnlyAvail] = useState(true);
+  const [recent, setRecent] = useState([]);
   const { addOffer, dialog } = useAddToCart();
+
+  // Deferred read — the same hydration-safe pattern used by lib/store.jsx.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+        if (Array.isArray(raw)) setRecent(raw.filter((x) => typeof x === "string").slice(0, 5));
+      } catch {
+        // Ignore malformed history; the search still works normally.
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Keep the field in sync with the URL (suggestion click, back/forward) using
   // React's render-phase state adjustment instead of an effect.
@@ -55,7 +73,25 @@ export function SearchScreen() {
     const p = new URLSearchParams();
     if (value) p.set("q", value);
     p.set("sort", sort);
+    if (value) {
+      const next = [value, ...recent.filter((x) => x !== value)].slice(0, 5);
+      setRecent(next);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // Private mode / blocked storage — history is a convenience only.
+      }
+    }
     router.push(`/search?${p.toString()}`);
+  };
+
+  const clearRecent = () => {
+    setRecent([]);
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {
+      // Ignore blocked storage.
+    }
   };
 
   const changeSort = (key) => {
@@ -70,6 +106,7 @@ export function SearchScreen() {
 
   return (
     <Page>
+      <h1 className="sr-only">البحث عن الأدوية</h1>
       <form onSubmit={(e) => { e.preventDefault(); submit(text); }} className="relative md:max-w-2xl">
         <label className="flex h-12 items-center gap-3 rounded-lg border-2 border-navy/15 bg-card px-4 focus-within:border-brand-blue">
           <Search className="size-5 text-navy" />
@@ -126,6 +163,46 @@ export function SearchScreen() {
                 {c.label}
               </Link>
             ))}
+          </div>
+          {recent.length > 0 && (
+            <div className="mt-6">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-navy">آخر عمليات البحث</h2>
+                <button onClick={clearRecent} className="text-xs font-semibold text-brand-blue">
+                  مسح
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {recent.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => submit(term)}
+                    className="rounded-full border bg-card px-3 py-1.5 text-sm text-navy hover:border-brand-blue/40"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="mt-6">
+            <h2 className="mb-3 text-sm font-bold text-navy">أدوية شائعة</h2>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR.map((id) => {
+                const m = getMedicine(id);
+                if (!m) return null;
+                return (
+                  <Link
+                    key={id}
+                    href={`/medicine/${id}`}
+                    className="rounded-md border bg-card px-3 py-2 text-sm font-semibold text-navy hover:border-brand-blue/40"
+                  >
+                    {m.nameAr}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : (

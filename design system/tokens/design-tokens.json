@@ -13,12 +13,12 @@
   "color": {
     "$type": "color",
     "navy": { "$value": "oklch(0.3 0.09 255)", "hex": "#062D59", "tailwind": ["bg-navy", "text-navy", "border-navy"], "usage": "Primary brand, headings, primary CTA. NEVER used for secondary actions." },
-    "brandBlue": { "$value": "oklch(0.6 0.15 252)", "hex": "#2F82D6", "tailwind": ["text-brand-blue", "border-brand-blue", "ring-brand-blue"], "usage": "Focus ring, links, «يحتاج روشتة» accents." },
-    "teal": { "$value": "oklch(0.69 0.12 180)", "hex": "#1EB39E", "tailwind": ["bg-teal", "text-teal", "border-teal"], "usage": "Accent only: badges, active indicators, logo mark, map pins. Never the main CTA." },
+    "brandBlue": { "$value": "oklch(0.54 0.14 255)", "hex": "#2D6FBE", "tailwind": ["text-brand-blue", "border-brand-blue", "ring-brand-blue"], "usage": "Focus ring, links, «يحتاج روشتة» accents." },
+    "teal": { "$value": "oklch(0.54 0.11 178)", "hex": "#00836F", "tailwind": ["bg-teal", "text-teal", "border-teal"], "usage": "Accent only: badges, active indicators, logo mark, map pins. Never the main CTA." },
     "softBlue": { "$value": "oklch(0.963 0.012 245)", "hex": "#ECF4FB", "tailwind": ["bg-soft-blue"], "usage": "Tinted fills, medicine thumbnails, Rx badge background." },
     "softTeal": { "$value": "oklch(0.97 0.02 180)", "hex": "#E8FAF5", "tailwind": ["bg-soft-teal"], "usage": "«متوفر» badge fill, selected card surfaces." },
     "success": { "$value": "oklch(0.55 0.13 152)", "hex": "#22864A", "tailwind": ["text-success"], "usage": "Positive states (open pharmacy, confirmed)." },
-    "warning": { "$value": "oklch(0.62 0.16 60)", "hex": "#C96900", "tailwind": ["text-warning"], "usage": "«كمية محدودة», missing address, alerts." },
+    "warning": { "$value": "oklch(0.54 0.12 55)", "hex": "#A3591C", "tailwind": ["text-warning"], "usage": "«كمية محدودة», missing address, alerts." },
     "softWarning": { "$value": "oklch(0.97 0.03 80)", "hex": "#FFF3DF", "tailwind": ["bg-soft-warning"], "usage": "Warning badge fill — always paired with text-warning." },
     "softError": { "$value": "oklch(0.96 0.02 25)", "hex": "#FFEDEB", "tailwind": ["bg-soft-error"], "usage": "Error banner fill." }
   },
@@ -38,11 +38,11 @@
     "mutedForeground": { "$value": "oklch(0.55 0.04 257)", "hex": "#637389", "tailwind": ["text-muted-foreground"], "usage": "Secondary text, labels, placeholders." },
     "accent": { "$value": "var(--soft-teal)", "hex": "#E8FAF5", "tailwind": ["bg-accent"] },
     "accentForeground": { "$value": "oklch(0.42 0.08 180)", "hex": "#005B4F", "tailwind": ["text-accent-foreground"], "usage": "Text on soft-teal («متوفر» badge)." },
-    "destructive": { "$value": "oklch(0.58 0.15 25)", "hex": "#C34F4B", "tailwind": ["bg-destructive", "text-destructive"], "usage": "Errors, delete, filled favorite heart." },
+    "destructive": { "$value": "oklch(0.54 0.13 25)", "hex": "#AD4B47", "tailwind": ["bg-destructive", "text-destructive"], "usage": "Errors, delete, filled favorite heart." },
     "destructiveForeground": { "$value": "oklch(1 0 0)", "hex": "#FFFFFF", "tailwind": ["text-destructive-foreground"] },
     "border": { "$value": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "tailwind": ["border"], "usage": "Default border for all elements." },
     "input": { "$value": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "tailwind": ["border-input"] },
-    "ring": { "$value": "var(--brand-blue)", "hex": "#2F82D6", "tailwind": ["ring-ring"], "usage": "Focus indicator." }
+    "ring": { "$value": "var(--brand-blue)", "hex": "#2D6FBE", "tailwind": ["ring-ring"], "usage": "Focus indicator." }
   },
   "statusPairs": {
     "$type": "color",

@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @import "./maros-theme.css";
 
+/* Unified keyboard focus indicator (WCAG 2.4.7).
+   Unlayered on purpose: it wins over Tailwind's `outline-none` utilities.
+   The 2px offset shows the page background behind the ring, so the indicator
+   stays visible on both light cards and dark navy buttons. */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Global reduced-motion support (PRD §5). Covers every Tailwind animation and
    transition utility (animate-pulse, animate-spin, hover transitions, toasts…);
    class-specific exceptions live in maros-theme.css. */

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Banknote, CreditCard, FileText, Loader2, MapPin, Store } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Empty, Page, PageTitle, Summary } from "@/components/maros";
@@ -18,6 +18,8 @@ export function CheckoutScreen() {
   const router = useRouter();
   const [pay, setPay] = useState("cash");
   const [busy, setBusy] = useState(false);
+  // State updates are async: a ref guard blocks two clicks in the same tick.
+  const busyRef = useRef(false);
 
   const t = s.cartTotals();
   const p = s.cartPharmacyId ? getPharmacy(s.cartPharmacyId) : null;
@@ -56,9 +58,10 @@ export function CheckoutScreen() {
     );
 
   const confirm = async () => {
-    if (busy) return; // duplicate-submission guard
+    if (busyRef.current || busy) return; // synchronous duplicate-submission guard
     if (!addr) return toast.error("اختار عنوان التوصيل الأول.");
     if (invalidLine) return toast.error("في منتج غير صالح في السلة — ارجع وشيله.");
+    busyRef.current = true;
     setBusy(true);
     try {
       const o = await s.placeOrder(pay, false);
@@ -66,6 +69,7 @@ export function CheckoutScreen() {
       router.push(`/orders/${o.id}?confirmed=true`);
     } catch {
       toast.error("الطلب ماتبعتش. جرّب تاني.");
+      busyRef.current = false;
       setBusy(false);
     }
   };

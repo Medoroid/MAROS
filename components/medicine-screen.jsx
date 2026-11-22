@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Heart, Info } from "lucide-react";
-import { Btn, MedicineThumb, Page, PageTitle, RxBadge, StockBadge, useAddToCart } from "@/components/maros";
+import { Btn, Empty, MedicineThumb, Page, PageTitle, RxBadge, StockBadge, useAddToCart } from "@/components/maros";
 import { egp, getMedicine, getPharmacy, n, offersFor } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,17 @@ export function MedicineScreen({ id }) {
 
         <section>
           <h2 className="mb-3 font-bold text-navy">قارن عروض الصيدليات</h2>
+          {list.length === 0 ? (
+            <Empty
+              title="مفيش عروض متاحة دلوقتي"
+              body="الدواء ده مش متوفر في أي صيدلية ضمن البيانات التجريبية. جرّب تبحث بالمادة الفعالة أو دواء تاني."
+              action={
+                <Link href="/search">
+                  <Btn>ابحث عن دواء</Btn>
+                </Link>
+              }
+            />
+          ) : (
           <ul className="space-y-3">
             {list.map((o) => {
               const p = getPharmacy(o.pharmacyId);
@@ -114,6 +126,7 @@ export function MedicineScreen({ id }) {
               );
             })}
           </ul>
+          )}
           <p className="mt-3 text-xs text-muted-foreground">
             الأسعار والتوفر من بيانات الكتالوج التجريبي. الطلب كله بيتوصل من صيدلية واحدة.
           </p>

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronLeft, Heart, MapPin, Package, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Bell, ChevronLeft, Heart, MapPin, Package, RotateCcw, UserRound } from "lucide-react";
 import { Btn, Page, PageTitle } from "@/components/maros";
+import { useStore } from "@/lib/store";
 
 const items = [
   { to: "/orders", label: "طلباتي", icon: Package },
@@ -17,6 +19,8 @@ const items = [
  *  plainly instead of faking a signed-in profile (PRD §4I/§12). */
 export function AccountScreen() {
   const router = useRouter();
+  const { resetDemo } = useStore();
+  const [confirmReset, setConfirmReset] = useState(false);
 
   return (
     <Page className="max-w-2xl">
@@ -64,6 +68,41 @@ export function AccountScreen() {
           لأي خادم. مسح بيانات الموقع من المتصفح بيمسحها نهائيًا.
         </p>
       </details>
+
+      {/* Explicit demo disclosure — every line states what is NOT real. */}
+      <section className="surface mt-3 p-4 text-sm">
+        <h2 className="font-bold text-navy">عن النسخة التجريبية (Demo)</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pe-5 leading-relaxed text-muted-foreground">
+          <li>كل الأدوية والصيدليات والعناوين المعروضة بيانات تجريبية للمراجعة فقط.</li>
+          <li>الأسعار ورسوم التوصيل والمسافات وأوقات الوصول أرقام تجريبية وليست عروضًا حقيقية.</li>
+          <li>المخزون وحالات التوفر تجريبية ولا تعكس أي صيدلية حقيقية.</li>
+          <li>الطلبات المسجّلة تجريبية — مفيش تأكيد صيدلية ولا تتبع مباشر.</li>
+          <li>مفيش دفع حقيقي: «كاش» و«كارت مع المندوب» عرض توضيحي ولن يُخصم أي مبلغ.</li>
+          <li>مفيش Backend متصل حاليًا — كل حاجة محفوظة في المتصفح ده بس.</li>
+        </ul>
+      </section>
+
+      <section className="surface mt-3 p-4 text-sm">
+        <h2 className="font-bold text-navy">إعادة ضبط بيانات العرض</h2>
+        <p className="mt-2 leading-relaxed text-muted-foreground">
+          ترجع البيانات للتوزيعة الابتدائية (طلبات تجريبية، عناوين، مفضلة، وسلة فاضية). أي طلبات أو عناوين أضفتها بنفسك هتتم إزالتها.
+        </p>
+        {confirmReset ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-soft-error p-3 text-xs text-destructive">
+            متأكد إنك عايز ترجّع بيانات العرض التجريبية؟
+            <button onClick={resetDemo} className="rounded bg-destructive px-2 py-1 font-bold text-primary-foreground">
+              تأكيد الإعادة
+            </button>
+            <button onClick={() => setConfirmReset(false)} className="rounded border px-2 py-1 font-semibold">
+              إلغاء
+            </button>
+          </div>
+        ) : (
+          <Btn variant="outline" className="mt-3" onClick={() => setConfirmReset(true)}>
+            <RotateCcw className="size-4" /> إعادة ضبط بيانات العرض التجريبي
+          </Btn>
+        )}
+      </section>
 
       <p dir="ltr" className="mt-8 text-center font-brand text-xs text-muted-foreground">
         MAROS · Better Access · Better Care
