@@ -1,0 +1,96 @@
+/* ==========================================================================
+   MAROS Design Tokens (documentation extract)
+   --------------------------------------------------------------------------
+   This file mirrors the VERIFIED tokens already defined in src/styles.css.
+   It is NOT imported anywhere and introduces no new visual values — it exists
+   as a portable token reference for design handoff. The canonical source of
+   truth remains src/styles.css.
+   ========================================================================== */
+
+:root {
+  /* ---- Brand colors (verified: src/styles.css:47-55) ---- */
+  --maros-navy: oklch(0.3 0.09 255);
+  --maros-brand-blue: oklch(0.6 0.15 252);
+  --maros-teal: oklch(0.69 0.12 180);
+  --maros-soft-blue: oklch(0.963 0.012 245);
+  --maros-soft-teal: oklch(0.97 0.02 180);
+  --maros-success: oklch(0.55 0.13 152);
+  --maros-warning: oklch(0.62 0.16 60);
+  --maros-soft-warning: oklch(0.97 0.03 80);
+  --maros-soft-error: oklch(0.96 0.02 25);
+
+  /* ---- UI semantic colors (verified: src/styles.css:57-75) ---- */
+  --maros-background: oklch(0.983 0.005 250);
+  --maros-foreground: oklch(0.28 0.05 255);
+  --maros-card: oklch(1 0 0);
+  --maros-primary: var(--maros-navy);
+  --maros-primary-foreground: oklch(1 0 0);
+  --maros-secondary: var(--maros-soft-blue);
+  --maros-muted: oklch(0.965 0.006 250);
+  --maros-muted-foreground: oklch(0.55 0.04 257);
+  --maros-accent: var(--maros-soft-teal);
+  --maros-accent-foreground: oklch(0.42 0.08 180);
+  --maros-destructive: oklch(0.58 0.15 25);
+  --maros-border: oklch(0.93 0.013 255);
+  --maros-ring: var(--maros-brand-blue);
+
+  /* ---- Typography (verified: src/styles.css:8-9, src/routes/__root.tsx:64) ---- */
+  --maros-font-sans: "Cairo", system-ui, sans-serif;
+  --maros-font-brand: "Outfit", "Cairo", sans-serif;
+  /* Loaded weights: Cairo 400/500/600/700 · Outfit 500/700 (Google Fonts) */
+
+  /* ---- Radius scale (verified: src/styles.css:46,10-14) ---- */
+  --maros-radius: 0.625rem; /* 10px */
+  --maros-radius-sm: calc(var(--maros-radius) - 4px); /* 6px */
+  --maros-radius-md: calc(var(--maros-radius) - 2px); /* 8px */
+  --maros-radius-lg: var(--maros-radius); /* 10px */
+  --maros-radius-xl: calc(var(--maros-radius) + 4px); /* 14px */
+  --maros-radius-2xl: calc(var(--maros-radius) + 8px); /* 18px */
+
+  /* ---- Shadow (verified: src/styles.css:76) ---- */
+  --maros-shadow-card: 0 1px 2px oklch(0.3 0.09 255 / 6%);
+
+  /* ---- Spacing (Tailwind 4px base scale — no custom tokens in source) ---- */
+  --maros-space-2: 0.5rem;
+  --maros-space-3: 0.75rem;
+  --maros-space-4: 1rem;
+  --maros-space-5: 1.25rem;
+  --maros-space-6: 1.5rem;
+  --maros-space-8: 2rem;
+
+  /* ---- Component sizing (verified from components) ---- */
+  --maros-header-height: 4rem; /* h-16, src/components/maros.tsx:47 */
+  --maros-bottom-nav-height: 4rem; /* h-16 items, maros.tsx:74 */
+  --maros-button-height: 2.75rem; /* h-11, maros.tsx:146 */
+  --maros-button-height-lg: 3rem; /* h-12, auth.tsx:98 */
+  --maros-input-height: 2.75rem; /* h-11, addresses_.edit.tsx:65 */
+  --maros-input-height-auth: 3rem; /* h-12, auth.tsx:53 */
+  --maros-search-height: 3.5rem; /* h-14, index.tsx:36 */
+  --maros-container: 72rem; /* max-w-6xl, maros.tsx:93 */
+  --maros-container-auth: 440px; /* auth.tsx:40 */
+  --maros-auth-banner-height: 240px; /* styles.css:97 */
+
+  /* ---- Z-index (verified) ---- */
+  --maros-z-dropdown: 20;
+  --maros-z-nav: 30;
+  --maros-z-overlay: 50;
+
+  /* ---- Motion (verified: src/styles.css:97-110) ---- */
+  --maros-motion-intro-rise: 800ms ease-out;
+  --maros-motion-intro-draw: 1100ms ease-out;
+  --maros-motion-intro-load: 1800ms ease-in-out;
+  --maros-motion-form-enter: 450ms ease-out;
+
+  /* ---- Breakpoints (Tailwind v4 defaults — reference only, media queries
+         cannot use custom properties; documented for handoff) ---- */
+  --maros-breakpoint-sm: 640px;
+  --maros-breakpoint-md: 768px;
+  --maros-breakpoint-lg: 1024px;
+  --maros-breakpoint-xl: 1280px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --maros-auth-banner-height: 185px; /* verified: src/styles.css:105 */
+  }
+}

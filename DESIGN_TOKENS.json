@@ -1,0 +1,162 @@
+{
+  "meta": {
+    "name": "MAROS Design Tokens",
+    "source": "Extracted from project source code (src/styles.css, src/components/*, src/routes/*)",
+    "colorFormat": "Canonical values are oklch as authored; hex/rgb are computed conversions (inferred).",
+    "generated": "2026-10-18"
+  },
+  "color": {
+    "navy": { "oklch": "oklch(0.3 0.09 255)", "hex": "#062D59", "rgb": "6, 45, 89", "status": "verified", "source": "src/styles.css:47", "description": "Primary brand color; also --primary" },
+    "brandBlue": { "oklch": "oklch(0.6 0.15 252)", "hex": "#2F82D6", "rgb": "47, 130, 214", "status": "verified", "source": "src/styles.css:48", "description": "Links, focus ring, info accents; also --ring" },
+    "teal": { "oklch": "oklch(0.69 0.12 180)", "hex": "#1EB39E", "rgb": "30, 179, 158", "status": "verified", "source": "src/styles.css:49", "description": "Secondary action color, badges, icons" },
+    "softBlue": { "oklch": "oklch(0.963 0.012 245)", "hex": "#ECF4FB", "rgb": "236, 244, 251", "status": "verified", "source": "src/styles.css:50", "description": "Info tinted surface; also --secondary" },
+    "softTeal": { "oklch": "oklch(0.97 0.02 180)", "hex": "#E8FAF5", "rgb": "232, 250, 245", "status": "verified", "source": "src/styles.css:51", "description": "Positive tinted surface; also --accent" },
+    "success": { "oklch": "oklch(0.55 0.13 152)", "hex": "#22864A", "rgb": "34, 134, 74", "status": "verified", "source": "src/styles.css:52" },
+    "warning": { "oklch": "oklch(0.62 0.16 60)", "hex": "#C96900", "rgb": "201, 105, 0", "status": "verified", "source": "src/styles.css:53" },
+    "softWarning": { "oklch": "oklch(0.97 0.03 80)", "hex": "#FFF3DF", "rgb": "255, 243, 223", "status": "verified", "source": "src/styles.css:54" },
+    "softError": { "oklch": "oklch(0.96 0.02 25)", "hex": "#FFEDEB", "rgb": "255, 237, 235", "status": "verified", "source": "src/styles.css:55" },
+    "background": { "oklch": "oklch(0.983 0.005 250)", "hex": "#F7FAFD", "rgb": "247, 250, 253", "status": "verified", "source": "src/styles.css:57" },
+    "foreground": { "oklch": "oklch(0.28 0.05 255)", "hex": "#172A41", "rgb": "23, 42, 65", "status": "verified", "source": "src/styles.css:58" },
+    "card": { "oklch": "oklch(1 0 0)", "hex": "#FFFFFF", "rgb": "255, 255, 255", "status": "verified", "source": "src/styles.css:59" },
+    "cardForeground": { "oklch": "oklch(0.28 0.05 255)", "hex": "#172A41", "rgb": "23, 42, 65", "status": "verified", "source": "src/styles.css:60" },
+    "popover": { "oklch": "oklch(1 0 0)", "hex": "#FFFFFF", "rgb": "255, 255, 255", "status": "verified", "source": "src/styles.css:61" },
+    "popoverForeground": { "oklch": "oklch(0.28 0.05 255)", "hex": "#172A41", "rgb": "23, 42, 65", "status": "verified", "source": "src/styles.css:62" },
+    "primary": { "oklch": "var(--navy)", "hex": "#062D59", "rgb": "6, 45, 89", "status": "verified", "source": "src/styles.css:63" },
+    "primaryForeground": { "oklch": "oklch(1 0 0)", "hex": "#FFFFFF", "rgb": "255, 255, 255", "status": "verified", "source": "src/styles.css:64" },
+    "secondary": { "oklch": "var(--soft-blue)", "hex": "#ECF4FB", "rgb": "236, 244, 251", "status": "verified", "source": "src/styles.css:65" },
+    "secondaryForeground": { "oklch": "var(--navy)", "hex": "#062D59", "rgb": "6, 45, 89", "status": "verified", "source": "src/styles.css:66" },
+    "muted": { "oklch": "oklch(0.965 0.006 250)", "hex": "#F0F4F7", "rgb": "240, 244, 247", "status": "verified", "source": "src/styles.css:67" },
+    "mutedForeground": { "oklch": "oklch(0.55 0.04 257)", "hex": "#637389", "rgb": "99, 115, 137", "status": "verified", "source": "src/styles.css:68" },
+    "accent": { "oklch": "var(--soft-teal)", "hex": "#E8FAF5", "rgb": "232, 250, 245", "status": "verified", "source": "src/styles.css:69" },
+    "accentForeground": { "oklch": "oklch(0.42 0.08 180)", "hex": "#005B4F", "rgb": "0, 91, 79", "status": "verified", "source": "src/styles.css:70" },
+    "destructive": { "oklch": "oklch(0.58 0.15 25)", "hex": "#C34F4B", "rgb": "195, 79, 75", "status": "verified", "source": "src/styles.css:71" },
+    "destructiveForeground": { "oklch": "oklch(1 0 0)", "hex": "#FFFFFF", "rgb": "255, 255, 255", "status": "verified", "source": "src/styles.css:72" },
+    "border": { "oklch": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "rgb": "226, 232, 241", "status": "verified", "source": "src/styles.css:73" },
+    "input": { "oklch": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "rgb": "226, 232, 241", "status": "verified", "source": "src/styles.css:74" },
+    "ring": { "oklch": "var(--brand-blue)", "hex": "#2F82D6", "rgb": "47, 130, 214", "status": "verified", "source": "src/styles.css:75" }
+  },
+  "typography": {
+    "fontSans": { "value": "\"Cairo\", system-ui, sans-serif", "status": "verified", "source": "src/styles.css:8", "description": "Body and UI text (Arabic + Latin)" },
+    "fontBrand": { "value": "\"Outfit\", \"Cairo\", sans-serif", "status": "verified", "source": "src/styles.css:9", "description": "Brand wordmarks and Latin labels" },
+    "fontLoading": { "value": "Google Fonts link, Cairo wght 400;500;600;700 + Outfit wght 500;700, display=swap", "status": "verified", "source": "src/routes/__root.tsx:64" },
+    "sizes": {
+      "9px": { "value": "0.5625rem", "utility": "text-[9px]", "status": "verified", "usage": "logo tagline" },
+      "11px": { "value": "0.6875rem", "utility": "text-[11px]", "status": "verified", "usage": "bottom nav labels, badges" },
+      "xs": { "value": "0.75rem / 1rem", "utility": "text-xs", "status": "verified", "usage": "metadata, hints" },
+      "sm": { "value": "0.875rem / 1.25rem", "utility": "text-sm", "status": "verified", "usage": "body, buttons" },
+      "base": { "value": "1rem / 1.5rem", "utility": "text-base", "status": "verified", "usage": "section headings, prices" },
+      "lg": { "value": "1.125rem / 1.75rem", "utility": "text-lg", "status": "verified", "usage": "logo wordmark, mobile page titles" },
+      "xl": { "value": "1.25rem / 1.75rem", "utility": "text-xl", "status": "verified", "usage": "order status, medicine name" },
+      "2xl": { "value": "1.5rem / 2rem", "utility": "text-2xl", "status": "verified", "usage": "auth titles, desktop page titles" },
+      "3xl": { "value": "1.875rem / 2.25rem", "utility": "text-3xl", "status": "verified", "usage": "home hero (desktop)" },
+      "4xl": { "value": "2.25rem / 2.5rem", "utility": "text-4xl", "status": "verified", "usage": "intro wordmark" }
+    },
+    "weights": {
+      "regular": { "value": 400, "status": "verified" },
+      "medium": { "value": 500, "status": "verified" },
+      "semibold": { "value": 600, "utility": "font-semibold", "status": "verified" },
+      "bold": { "value": 700, "utility": "font-bold", "status": "verified" }
+    },
+    "letterSpacing": {
+      "brandWordmark": { "value": "0.12em", "utility": "tracking-[0.12em]", "status": "verified", "source": "src/components/maros.tsx:19" },
+      "tagline": { "value": "0.025em", "utility": "tracking-wide", "status": "verified" }
+    },
+    "numerals": { "value": "font-variant-numeric: tabular-nums via .tabular utility; ar-EG Arabic-Indic digits via Intl.NumberFormat", "status": "verified", "source": "src/styles.css:95, src/lib/data.ts:99-101" }
+  },
+  "spacing": {
+    "base": { "value": "0.25rem (4px) — Tailwind default scale, no custom spacing tokens", "status": "verified" },
+    "common": {
+      "gap2": { "value": "0.5rem", "status": "verified" },
+      "gap3": { "value": "0.75rem", "status": "verified" },
+      "gap6": { "value": "1.5rem", "status": "verified" },
+      "cardPadding": { "value": "1rem (p-4)", "status": "verified" },
+      "cardPaddingLarge": { "value": "1.25rem (p-5)", "status": "verified" },
+      "sectionSpacing": { "value": "2rem (space-y-8)", "status": "verified", "source": "src/routes/index.tsx:43" },
+      "pagePaddingMobile": { "value": "1rem 1rem (px-4 py-4)", "status": "verified", "source": "src/components/maros.tsx:93" },
+      "pagePaddingDesktop": { "value": "2rem 1.5rem (py-8 px-6)", "status": "verified", "source": "src/components/maros.tsx:93" }
+    }
+  },
+  "sizing": {
+    "containerDefault": { "value": "72rem (max-w-6xl)", "status": "verified", "source": "src/components/maros.tsx:93" },
+    "containerNarrow": { "value": "48rem (max-w-3xl)", "status": "verified" },
+    "containerForm": { "value": "42rem (max-w-2xl)", "status": "verified" },
+    "containerAuth": { "value": "440px (max-w-[440px])", "status": "verified", "source": "src/components/auth.tsx:40" },
+    "headerHeight": { "value": "4rem (h-16)", "status": "verified", "source": "src/components/maros.tsx:47" },
+    "bottomNavItemHeight": { "value": "4rem (h-16)", "status": "verified", "source": "src/components/maros.tsx:74" },
+    "buttonHeight": { "value": "2.75rem (h-11)", "status": "verified", "source": "src/components/maros.tsx:146" },
+    "buttonHeightLarge": { "value": "3rem (h-12)", "status": "verified", "source": "src/components/auth.tsx:98" },
+    "buttonHeightSmall": { "value": "2.25rem (h-9)", "status": "verified", "source": "src/routes/search.tsx:126" },
+    "inputHeight": { "value": "2.75rem (h-11)", "status": "verified", "source": "src/routes/addresses_.edit.tsx:65" },
+    "inputHeightAuth": { "value": "3rem (h-12)", "status": "verified", "source": "src/components/auth.tsx:53" },
+    "searchHeightHome": { "value": "3.5rem (h-14)", "status": "verified", "source": "src/routes/index.tsx:36" },
+    "iconButton": { "value": "2.25rem–2.5rem (size-9 / size-10)", "status": "verified" },
+    "medicineThumb": { "value": "3.5rem (size-14)", "status": "verified", "source": "src/components/maros.tsx:177" },
+    "logoMark": { "value": "2rem (size-8)", "status": "verified", "source": "src/components/maros.tsx:13" },
+    "mapHeightHome": { "value": "220px", "status": "verified", "source": "src/routes/index.tsx:77" },
+    "authBannerHeight": { "value": "240px desktop / 185px mobile", "status": "verified", "source": "src/styles.css:97,105" }
+  },
+  "radius": {
+    "base": { "value": "0.625rem (10px)", "token": "--radius", "status": "verified", "source": "src/styles.css:46" },
+    "sm": { "value": "calc(var(--radius) - 4px) = 6px", "token": "--radius-sm", "status": "verified", "source": "src/styles.css:10" },
+    "md": { "value": "calc(var(--radius) - 2px) = 8px", "token": "--radius-md", "status": "verified", "source": "src/styles.css:11" },
+    "lg": { "value": "var(--radius) = 10px", "token": "--radius-lg", "status": "verified", "source": "src/styles.css:12" },
+    "xl": { "value": "calc(var(--radius) + 4px) = 14px", "token": "--radius-xl", "status": "verified", "source": "src/styles.css:13" },
+    "2xl": { "value": "calc(var(--radius) + 8px) = 18px", "token": "--radius-2xl", "status": "verified", "source": "src/styles.css:14" },
+    "full": { "value": "9999px", "status": "verified", "usage": "pills, avatars, timeline dots, progress track" }
+  },
+  "border": {
+    "widthDefault": { "value": "1px", "status": "verified" },
+    "widthEmphasis": { "value": "2px", "status": "verified", "usage": "search fields, timeline dots, upload zone" },
+    "color": { "value": "var(--border)", "status": "verified" },
+    "styles": { "solid": "default", "dashed": "upload zone, demo advance button", "status": "verified" }
+  },
+  "shadow": {
+    "card": { "value": "0 1px 2px oklch(0.3 0.09 255 / 6%)", "token": "--shadow-card", "status": "verified", "source": "src/styles.css:76", "description": "Only shadow token; applied by the .surface utility" }
+  },
+  "breakpoint": {
+    "sm": { "value": "640px", "status": "verified", "note": "Tailwind v4 default" },
+    "md": { "value": "768px", "status": "verified", "note": "Tailwind v4 default; primary mobile/desktop split" },
+    "lg": { "value": "1024px", "status": "verified", "note": "Tailwind v4 default" },
+    "xl": { "value": "1280px", "status": "verified", "note": "Tailwind v4 default; unused in components" },
+    "customAuthBanner": { "value": "max-width 767px media query", "status": "verified", "source": "src/styles.css:105" }
+  },
+  "zIndex": {
+    "dropdown": { "value": 20, "status": "verified", "source": "src/routes/search.tsx:73" },
+    "headerAndBottomNav": { "value": 30, "status": "verified", "source": "src/components/maros.tsx:46,69" },
+    "overlay": { "value": 50, "status": "verified", "usage": "cart conflict dialog, loading intro", "source": "src/components/maros.tsx:158, src/components/auth.tsx:9" }
+  },
+  "motion": {
+    "introRise": { "value": "intro-rise 800ms ease-out both (translateY 10px → 0, fade in)", "status": "verified", "source": "src/styles.css:98,104" },
+    "introDraw": { "value": "intro-draw 1100ms ease-out forwards (stroke-dashoffset 110 → 0)", "status": "verified", "source": "src/styles.css:99,102" },
+    "introLoad": { "value": "intro-load 1800ms ease-in-out forwards (width 0 → 100%)", "status": "verified", "source": "src/styles.css:100,103" },
+    "authFormEnter": { "value": "intro-rise 450ms ease-out both", "status": "verified", "source": "src/styles.css:101" },
+    "spinner": { "value": "animate-spin with motion-reduce:animate-none", "status": "verified", "source": "src/components/auth.tsx:98" },
+    "reducedMotion": { "value": "prefers-reduced-motion disables all intro animations", "status": "verified", "source": "src/styles.css:106-109" },
+    "hoverTransition": { "value": "transition-colors on buttons", "status": "verified", "source": "src/components/maros.tsx:146" }
+  },
+  "component": {
+    "button": {
+      "variants": {
+        "primary": { "classes": "bg-navy text-primary-foreground hover:bg-navy/90", "status": "verified", "source": "src/components/maros.tsx:141" },
+        "teal": { "classes": "bg-teal text-primary-foreground hover:bg-teal/90", "status": "verified", "source": "src/components/maros.tsx:142" },
+        "outline": { "classes": "border bg-card text-navy hover:bg-muted", "status": "verified", "source": "src/components/maros.tsx:143" },
+        "ghost": { "classes": "text-navy hover:bg-muted", "status": "verified", "source": "src/components/maros.tsx:144" }
+      },
+      "base": { "classes": "inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50", "status": "verified", "source": "src/components/maros.tsx:146" }
+    },
+    "card": { "utility": "surface", "classes": "background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card)", "status": "verified", "source": "src/styles.css:89-94" },
+    "badgeStock": {
+      "in": { "classes": "bg-soft-teal text-accent-foreground", "label": "متوفر", "status": "verified", "source": "src/components/maros.tsx:127" },
+      "low": { "classes": "bg-soft-warning text-warning", "label": "كمية محدودة", "status": "verified", "source": "src/components/maros.tsx:128" },
+      "out": { "classes": "bg-muted text-muted-foreground", "label": "غير متوفر حاليًا", "status": "verified", "source": "src/components/maros.tsx:129" },
+      "base": { "classes": "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold", "status": "verified", "source": "src/components/maros.tsx:132" }
+    },
+    "badgeRx": { "classes": "inline-flex items-center rounded border border-brand-blue/30 bg-soft-blue px-1.5 py-0.5 text-[11px] font-semibold text-brand-blue", "label": "يحتاج روشتة", "status": "verified", "source": "src/components/maros.tsx:136" },
+    "dialog": { "classes": "fixed inset-0 z-50 grid place-items-end bg-navy/40 md:place-items-center; panel: rounded-t-xl bg-card p-5 md:max-w-md md:rounded-xl", "status": "verified", "source": "src/components/maros.tsx:158-159" },
+    "input": { "classes": "h-11 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-brand-blue", "status": "verified", "source": "src/routes/addresses_.edit.tsx:65" },
+    "inputAuth": { "classes": "flex h-12 items-center gap-3 rounded-md border bg-background px-3 focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/10", "status": "verified", "source": "src/components/auth.tsx:53" },
+    "bottomNav": { "classes": "fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden; items h-16, text-[11px] font-semibold; active: text-navy + 2px teal top indicator", "status": "verified", "source": "src/components/maros.tsx:69-86" },
+    "header": { "classes": "sticky top-0 z-30 hidden border-b bg-card md:block; inner h-16 max-w-6xl px-6", "status": "verified", "source": "src/components/maros.tsx:46-47" },
+    "map": { "height": "200px default, 220px on home", "fallback": "surface panel with 'تعذّر تحميل الخريطة دلوقتي'", "status": "verified", "source": "src/components/PharmacyMap.tsx:50,126-131" }
+  }
+}

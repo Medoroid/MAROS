@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "name": "MAROS Design Tokens",
+    "version": "1.0.0",
+    "generated": "2026-10-19",
+    "format": "DTCG-inspired ($type / $value) + extended meta (hex, tailwind, usage, source)",
+    "canonical": "OKLCH values are canonical; hex/rgb are computed conversions (inferred).",
+    "notes": [
+      "Source of the values: the MAROS design spec (src/styles.css in the original TanStack reference app).",
+      "In THIS repository (Next.js 16, app/ router) the tokens are realized in design system/styles/maros-theme.css — see docs/INTEGRATION.md."
+    ]
+  },
+  "color": {
+    "$type": "color",
+    "navy": { "$value": "oklch(0.3 0.09 255)", "hex": "#062D59", "tailwind": ["bg-navy", "text-navy", "border-navy"], "usage": "Primary brand, headings, primary CTA. NEVER used for secondary actions." },
+    "brandBlue": { "$value": "oklch(0.6 0.15 252)", "hex": "#2F82D6", "tailwind": ["text-brand-blue", "border-brand-blue", "ring-brand-blue"], "usage": "Focus ring, links, «يحتاج روشتة» accents." },
+    "teal": { "$value": "oklch(0.69 0.12 180)", "hex": "#1EB39E", "tailwind": ["bg-teal", "text-teal", "border-teal"], "usage": "Accent only: badges, active indicators, logo mark, map pins. Never the main CTA." },
+    "softBlue": { "$value": "oklch(0.963 0.012 245)", "hex": "#ECF4FB", "tailwind": ["bg-soft-blue"], "usage": "Tinted fills, medicine thumbnails, Rx badge background." },
+    "softTeal": { "$value": "oklch(0.97 0.02 180)", "hex": "#E8FAF5", "tailwind": ["bg-soft-teal"], "usage": "«متوفر» badge fill, selected card surfaces." },
+    "success": { "$value": "oklch(0.55 0.13 152)", "hex": "#22864A", "tailwind": ["text-success"], "usage": "Positive states (open pharmacy, confirmed)." },
+    "warning": { "$value": "oklch(0.62 0.16 60)", "hex": "#C96900", "tailwind": ["text-warning"], "usage": "«كمية محدودة», missing address, alerts." },
+    "softWarning": { "$value": "oklch(0.97 0.03 80)", "hex": "#FFF3DF", "tailwind": ["bg-soft-warning"], "usage": "Warning badge fill — always paired with text-warning." },
+    "softError": { "$value": "oklch(0.96 0.02 25)", "hex": "#FFEDEB", "tailwind": ["bg-soft-error"], "usage": "Error banner fill." }
+  },
+  "semantic": {
+    "$type": "color",
+    "background": { "$value": "oklch(0.983 0.005 250)", "hex": "#F7FAFD", "tailwind": ["bg-background"], "usage": "Page background (very light blue-grey)." },
+    "foreground": { "$value": "oklch(0.28 0.05 255)", "hex": "#172A41", "tailwind": ["text-foreground"], "usage": "Body text. Pure black (#000) is forbidden." },
+    "card": { "$value": "oklch(1 0 0)", "hex": "#FFFFFF", "tailwind": ["bg-card"], "usage": "White surfaces: cards, header, bottom nav, dialogs." },
+    "cardForeground": { "$value": "oklch(0.28 0.05 255)", "hex": "#172A41", "tailwind": ["text-card-foreground"] },
+    "popover": { "$value": "oklch(1 0 0)", "hex": "#FFFFFF", "tailwind": ["bg-popover"] },
+    "popoverForeground": { "$value": "oklch(0.28 0.05 255)", "hex": "#172A41", "tailwind": ["text-popover-foreground"] },
+    "primary": { "$value": "var(--navy)", "hex": "#062D59", "tailwind": ["bg-primary"], "usage": "= navy." },
+    "primaryForeground": { "$value": "oklch(1 0 0)", "hex": "#FFFFFF", "tailwind": ["text-primary-foreground"], "usage": "Text on navy/teal fills." },
+    "secondary": { "$value": "var(--soft-blue)", "hex": "#ECF4FB", "tailwind": ["bg-secondary"], "usage": "Active nav pill fill." },
+    "secondaryForeground": { "$value": "var(--navy)", "hex": "#062D59", "tailwind": ["text-secondary-foreground"] },
+    "muted": { "$value": "oklch(0.965 0.006 250)", "hex": "#F0F4F7", "tailwind": ["bg-muted"], "usage": "Hover fills, disabled, «غير متوفر» badge." },
+    "mutedForeground": { "$value": "oklch(0.55 0.04 257)", "hex": "#637389", "tailwind": ["text-muted-foreground"], "usage": "Secondary text, labels, placeholders." },
+    "accent": { "$value": "var(--soft-teal)", "hex": "#E8FAF5", "tailwind": ["bg-accent"] },
+    "accentForeground": { "$value": "oklch(0.42 0.08 180)", "hex": "#005B4F", "tailwind": ["text-accent-foreground"], "usage": "Text on soft-teal («متوفر» badge)." },
+    "destructive": { "$value": "oklch(0.58 0.15 25)", "hex": "#C34F4B", "tailwind": ["bg-destructive", "text-destructive"], "usage": "Errors, delete, filled favorite heart." },
+    "destructiveForeground": { "$value": "oklch(1 0 0)", "hex": "#FFFFFF", "tailwind": ["text-destructive-foreground"] },
+    "border": { "$value": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "tailwind": ["border"], "usage": "Default border for all elements." },
+    "input": { "$value": "oklch(0.93 0.013 255)", "hex": "#E2E8F1", "tailwind": ["border-input"] },
+    "ring": { "$value": "var(--brand-blue)", "hex": "#2F82D6", "tailwind": ["ring-ring"], "usage": "Focus indicator." }
+  },
+  "statusPairs": {
+    "$type": "color",
+    "_note": "Fixed pairs — never split a badge color from its text color.",
+    "inStock": { "label": "متوفر", "classes": "bg-soft-teal text-accent-foreground" },
+    "lowStock": { "label": "كمية محدودة", "classes": "bg-soft-warning text-warning" },
+    "outOfStock": { "label": "غير متوفر حاليًا", "classes": "bg-muted text-muted-foreground" },
+    "prescription": { "label": "يحتاج روشتة", "classes": "border border-brand-blue/30 bg-soft-blue text-brand-blue" }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": { "$value": "\"Cairo\", system-ui, sans-serif", "tailwind": ["font-sans"], "weights": [400, 500, 600, 700], "usage": "All Arabic UI text." },
+      "brand": { "$value": "\"Outfit\", \"Cairo\", sans-serif", "tailwind": ["font-brand"], "weights": [500, 700], "usage": "Latin brand text, initials, tagline." }
+    },
+    "maxWeight": { "$value": 700, "note": "No 800/900 weights." },
+    "scale": {
+      "tagline": { "utility": "text-[9px]", "rem": "0.5625rem", "usage": "Logo tagline" },
+      "label": { "utility": "text-[11px]", "rem": "0.6875rem", "usage": "Bottom-nav labels, badges, counters" },
+      "xs": { "utility": "text-xs", "rem": "0.75rem / 1rem", "usage": "Metadata, hints" },
+      "sm": { "utility": "text-sm", "rem": "0.875rem / 1.25rem", "usage": "Body, buttons, list rows" },
+      "base": { "utility": "text-base", "rem": "1rem / 1.5rem", "usage": "Section headings, prices" },
+      "lg": { "utility": "text-lg", "rem": "1.125rem / 1.75rem", "usage": "Logo wordmark, mobile page title" },
+      "xl": { "utility": "text-xl", "rem": "1.25rem / 1.75rem", "usage": "Order status, medicine name" },
+      "2xl": { "utility": "text-2xl", "rem": "1.5rem / 2rem", "usage": "Auth titles, desktop page title" },
+      "3xl": { "utility": "text-3xl", "rem": "1.875rem / 2.25rem", "usage": "Home hero (desktop only)" },
+      "4xl": { "utility": "text-4xl", "rem": "2.25rem / 2.5rem", "usage": "Splash wordmark" }
+    },
+    "recipes": {
+      "pageTitle": "text-lg font-bold text-navy md:text-2xl",
+      "sectionHeading": "text-base font-bold text-navy",
+      "body": "text-sm leading-relaxed",
+      "label": "text-sm font-semibold",
+      "badge": "text-[11px] font-semibold",
+      "brandWordmark": "font-brand text-lg font-bold tracking-[0.12em] text-navy"
+    },
+    "letterSpacing": {
+      "brandWordmark": { "$value": "0.12em", "utility": "tracking-[0.12em]" },
+      "tagline": { "$value": "0.025em", "utility": "tracking-wide" }
+    },
+    "numerals": {
+      "$value": "font-variant-numeric: tabular-nums",
+      "utility": "tabular",
+      "usage": "Every price, count, quantity, phone number.",
+      "arabicDigits": "Intl.NumberFormat(\"ar-EG\") — helper n(); currency via egp() only."
+    }
+  },
+  "spacing": {
+    "$type": "dimension",
+    "_note": "Tailwind 4px base scale — no custom spacing tokens.",
+    "2": { "$value": "0.5rem" },
+    "3": { "$value": "0.75rem" },
+    "4": { "$value": "1rem" },
+    "5": { "$value": "1.25rem" },
+    "6": { "$value": "1.5rem" },
+    "8": { "$value": "2rem" },
+    "frequent": ["gap-2", "gap-3", "gap-4", "gap-6", "p-4", "p-5", "px-4 md:px-6", "py-4 md:py-8", "space-y-8"]
+  },
+  "radius": {
+    "$type": "dimension",
+    "base": { "$value": "0.625rem", "px": 10, "token": "--radius" },
+    "sm": { "$value": "calc(var(--radius) - 4px)", "px": 6, "utility": "rounded-sm" },
+    "md": { "$value": "calc(var(--radius) - 2px)", "px": 8, "utility": "rounded-md", "usage": "DEFAULT: buttons, inputs, nav pills, thumbs, badges" },
+    "lg": { "$value": "var(--radius)", "px": 10, "utility": "rounded-lg", "usage": "Cards (via surface), search fields" },
+    "xl": { "$value": "calc(var(--radius) + 4px)", "px": 14, "utility": "rounded-xl", "usage": "Dialogs / bottom sheets" },
+    "2xl": { "$value": "calc(var(--radius) + 8px)", "px": 18, "utility": "rounded-2xl" },
+    "full": { "$value": "9999px", "utility": "rounded-full", "usage": "Count badges, avatars, timeline dots only" }
+  },
+  "border": {
+    "$type": "dimension",
+    "default": { "$value": "1px" },
+    "emphasis": { "$value": "2px", "usage": "Search fields, timeline dots, upload zone" },
+    "style": { "solid": "default", "dashed": "upload zone, demo/advance buttons" }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "card": { "$value": "0 1px 2px oklch(0.3 0.09 255 / 6%)", "utility": "shadow-card", "usage": "The ONLY shadow. Applied by the .surface utility. No heavy shadows or blur." },
+    "overlay": { "$value": "bg-navy/40", "usage": "Dialog / sheet backdrop — a color, not a shadow." }
+  },
+  "sizing": {
+    "$type": "dimension",
+    "headerHeight": { "$value": "4rem", "utility": "h-16" },
+    "bottomNavItemHeight": { "$value": "4rem", "utility": "h-16" },
+    "buttonHeight": { "$value": "2.75rem", "utility": "h-11", "usage": "Default Btn and inputs" },
+    "buttonHeightLg": { "$value": "3rem", "utility": "h-12", "usage": "Auth submit, auth inputs" },
+    "buttonHeightSm": { "$value": "2.25rem", "utility": "h-9", "usage": "Compact «أضف»" },
+    "searchHeight": { "$value": "3.5rem", "utility": "h-14", "usage": "Home search bar" },
+    "iconButton": { "$value": "2.25rem–2.5rem", "utility": "size-9 / size-10" },
+    "medicineThumb": { "$value": "3.5rem", "utility": "size-14" },
+    "logoMark": { "$value": "2rem", "utility": "size-8" },
+    "icon": { "$value": "1.25rem", "utility": "size-5", "stroke": "1.8 (inactive) / 2.4 (active)" },
+    "container": { "$value": "72rem", "utility": "max-w-6xl" },
+    "containerNarrow": { "$value": "48rem", "utility": "max-w-3xl" },
+    "containerForm": { "$value": "42rem", "utility": "max-w-2xl" },
+    "containerAuth": { "$value": "440px", "utility": "max-w-[440px]" },
+    "authBannerHeight": { "$value": "240px desktop / 185px mobile" }
+  },
+  "layout": {
+    "page": "mx-auto max-w-6xl px-4 py-4 md:px-6 md:py-8",
+    "headerInner": "max-w-6xl px-6",
+    "mobileBottomClearance": "pb-20 md:pb-0",
+    "stickyAside": "lg:sticky lg:top-24",
+    "twoColumn": ["lg:grid-cols-[1.5fr_1fr]", "md:grid-cols-[1.3fr_1fr]", "lg:grid-cols-[1fr_1.4fr]"]
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "sm": { "$value": "640px" },
+    "md": { "$value": "768px", "note": "Primary mobile/desktop switch" },
+    "lg": { "$value": "1024px" },
+    "xl": { "$value": "1280px", "note": "Unused in components" },
+    "authBanner": { "$value": "max-width: 767px", "note": "Custom media query, auth banner only" }
+  },
+  "zIndex": {
+    "$type": "number",
+    "dropdown": { "$value": 20, "usage": "Suggestions dropdown" },
+    "nav": { "$value": 30, "usage": "Sticky header + mobile bottom nav" },
+    "overlay": { "$value": 50, "usage": "Dialogs, sheets, splash overlay" }
+  },
+  "motion": {
+    "$type": "duration",
+    "introMark": { "$value": "800ms ease-out", "class": "intro-mark", "usage": "Splash logo rise" },
+    "introDraw": { "$value": "1100ms ease-out", "class": "intro-path", "usage": "Logo stroke draw" },
+    "introLoad": { "$value": "1800ms ease-in-out", "class": "intro-progress", "usage": "Splash progress bar" },
+    "formEnter": { "$value": "450ms ease-out", "class": "auth-form-enter" },
+    "inApp": { "$value": "transition-colors", "note": "Default in-app transition — color only." },
+    "reducedMotion": { "$value": "prefers-reduced-motion: reduce → all intro animations disabled; animate-spin → motion-reduce:animate-none" }
+  },
+  "component": {
+    "button": {
+      "base": "inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+      "primary": "bg-navy text-primary-foreground hover:bg-navy/90",
+      "teal": "bg-teal text-primary-foreground hover:bg-teal/90",
+      "outline": "border bg-card text-navy hover:bg-muted",
+      "ghost": "text-navy hover:bg-muted",
+      "focus": "focus-visible:ring-1 ring-ring"
+    },
+    "iconButton": "grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-muted",
+    "navPill": "rounded-md px-3 py-2 text-sm font-semibold",
+    "navPillActive": "bg-secondary text-navy",
+    "navPillIdle": "text-muted-foreground hover:text-navy",
+    "input": "h-11 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-brand-blue",
+    "inputAuth": "flex h-12 items-center gap-3 rounded-md border bg-background px-3 focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/10",
+    "surface": "background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card)",
+    "bottomNav": "fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden — items h-16 text-[11px] font-semibold; active: text-navy + h-0.5 w-8 teal top indicator",
+    "header": "sticky top-0 z-30 hidden border-b bg-card md:block — inner h-16 max-w-6xl px-6",
+    "dialog": "fixed inset-0 z-50 grid place-items-end bg-navy/40 md:place-items-center — panel rounded-t-xl bg-card p-5 md:max-w-md md:rounded-xl",
+    "toast": "sonner <Toaster position=\"top-center\" dir=\"rtl\" />"
+  }
+}

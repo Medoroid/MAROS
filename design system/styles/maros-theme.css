@@ -1,0 +1,210 @@
+/* ==========================================================================
+   MAROS Theme — Tailwind CSS v4
+   --------------------------------------------------------------------------
+   Ready-to-use theme file for THIS repository (Next.js 16, app/ router).
+   It realizes every token documented in DESIGN-SYSTEM.md and
+   tokens/design-tokens.json, and makes the Tailwind classes used in the docs
+   actually exist (bg-navy, text-brand-blue, rounded-md, shadow-card,
+   font-brand, surface, tabular, intro-* …).
+
+   Base layer, motion and sizing are kept BYTE-IDENTICAL to the canonical
+   reference implementation (template src/styles.css) so the rendered output
+   is pixel-perfect.
+
+   HOW TO USE — see ../docs/INTEGRATION.md:
+     1. Copy this file to  app/maros-theme.css
+     2. In app/globals.css put, at the very top:
+          @import "tailwindcss";
+          @import "./maros-theme.css";
+     3. In app/layout.js set <html lang="ar" dir="rtl"> and load Cairo + Outfit.
+
+   Values are OKLCH and must never be changed without updating
+   DESIGN-SYSTEM.md / tokens/design-tokens.json.
+   ========================================================================== */
+
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   1. Theme mapping — exposes the tokens as Tailwind utilities
+   ------------------------------------------------------------------------- */
+@theme inline {
+  --font-sans: "Cairo", system-ui, sans-serif;
+  --font-brand: "Outfit", "Cairo", sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px); /* 6px */
+  --radius-md: calc(var(--radius) - 2px); /* 8px — default */
+  --radius-lg: var(--radius); /* 10px — cards */
+  --radius-xl: calc(var(--radius) + 4px); /* 14px — dialogs */
+  --radius-2xl: calc(var(--radius) + 8px); /* 18px */
+
+  /* Semantic colors → bg-background / text-muted-foreground / border … */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand colors → bg-navy / text-teal / border-brand-blue … */
+  --color-navy: var(--navy);
+  --color-brand-blue: var(--brand-blue);
+  --color-teal: var(--teal);
+  --color-soft-blue: var(--soft-blue);
+  --color-soft-teal: var(--soft-teal);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-soft-warning: var(--soft-warning);
+  --color-soft-error: var(--soft-error);
+}
+
+/* ---------------------------------------------------------------------------
+   2. Raw tokens (canonical values — OKLCH)
+   ------------------------------------------------------------------------- */
+:root {
+  --radius: 0.625rem; /* 10px — the base every radius derives from */
+
+  /* Brand palette */
+  --navy: oklch(0.3 0.09 255);
+  --brand-blue: oklch(0.6 0.15 252);
+  --teal: oklch(0.69 0.12 180);
+  --soft-blue: oklch(0.963 0.012 245);
+  --soft-teal: oklch(0.97 0.02 180);
+  --success: oklch(0.55 0.13 152);
+  --warning: oklch(0.62 0.16 60);
+  --soft-warning: oklch(0.97 0.03 80);
+  --soft-error: oklch(0.96 0.02 25);
+
+  /* Semantic roles */
+  --background: oklch(0.983 0.005 250);
+  --foreground: oklch(0.28 0.05 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.28 0.05 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.28 0.05 255);
+  --primary: var(--navy);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: var(--soft-blue);
+  --secondary-foreground: var(--navy);
+  --muted: oklch(0.965 0.006 250);
+  --muted-foreground: oklch(0.55 0.04 257);
+  --accent: var(--soft-teal);
+  --accent-foreground: oklch(0.42 0.08 180);
+  --destructive: oklch(0.58 0.15 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.93 0.013 255);
+  --input: oklch(0.93 0.013 255);
+  --ring: var(--brand-blue);
+
+  /* Depth — the only shadow in the system */
+  --shadow-card: 0 1px 2px oklch(0.3 0.09 255 / 6%);
+}
+
+/* ---------------------------------------------------------------------------
+   3. Base layer
+   ------------------------------------------------------------------------- */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   4. Utilities
+   ------------------------------------------------------------------------- */
+
+/* Card surface — never re-compose bg + border + shadow by hand */
+@utility surface {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Tabular numerals for every price / count / quantity / phone number */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+   5. Auth banner & motion
+   ------------------------------------------------------------------------- */
+.auth-banner {
+  height: 240px;
+}
+.intro-mark {
+  animation: intro-rise 800ms ease-out both;
+}
+.intro-path {
+  stroke-dasharray: 110;
+  stroke-dashoffset: 110;
+  animation: intro-draw 1100ms ease-out forwards;
+}
+.intro-progress {
+  animation: intro-load 1800ms ease-in-out forwards;
+}
+.auth-form-enter {
+  animation: intro-rise 450ms ease-out both;
+}
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-load {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 767px) {
+  .auth-banner {
+    height: 185px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-mark,
+  .intro-path,
+  .intro-progress,
+  .auth-form-enter {
+    animation: none;
+  }
+  .intro-path {
+    stroke-dashoffset: 0;
+  }
+  .intro-progress {
+    width: 100%;
+  }
+}
