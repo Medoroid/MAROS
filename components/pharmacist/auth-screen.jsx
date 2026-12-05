@@ -1,0 +1,166 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Building2, LoaderCircle, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
+import { usePharmacist } from "./pharmacist-provider";
+import { PhButton, PhField, PhInput, PhNotice } from "./ui";
+
+/** Demo-only pharmacist access. No real authentication, no session cookie. */
+export function PharmacistAuthScreen({ mode = "login" }) {
+  const router = useRouter();
+  const { login } = usePharmacist();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const isForgot = mode === "forgot";
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      if (isForgot) {
+        setSent(true);
+        return;
+      }
+      await login(email, password);
+      toast.success("تم الدخول إلى الحساب التجريبي.");
+      router.push("/pharmacist/dashboard");
+    } catch (err) {
+      setError(err?.message ?? "تعذّر إكمال الطلب.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen bg-background lg:grid-cols-[1fr_1.1fr]">
+      <div className="flex flex-col justify-center px-6 py-10 md:px-12">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-2">
+            <span className="grid size-9 place-items-center rounded bg-navy text-primary-foreground">
+              <Building2 className="size-5" />
+            </span>
+            <div>
+              <p className="font-brand text-lg font-bold text-navy">MAROS</p>
+              <p className="text-[11px] text-muted-foreground">بوابة الصيدلي — وضع تجريبي</p>
+            </div>
+          </div>
+          <h1 className="text-xl font-bold text-navy">{isForgot ? "استعادة كلمة المرور" : "دخول الصيدلي"}</h1>
+          <p className="mt-1 text-xs leading-6 text-muted-foreground">
+            {isForgot
+              ? "هذه شاشة عرض فقط؛ لا يتم إرسال أي بريد في النسخة التجريبية."
+              : "ادخل بحساب العرض التجريبي لمحاكاة مسار التوريد من الصيدلية إلى المخزن."}
+          </p>
+
+          {sent ? (
+            <div className="mt-6 space-y-4">
+              <PhNotice tone="blue">
+                لا يوجد إرسال بريد فعلي. نسخة التجربة تسمح بمتابعة شاشة إعادة التعيين دون خدمة بريد.
+              </PhNotice>
+              <PhButton as="link" href="/pharmacist/login" className="w-full">
+                العودة إلى الدخول
+              </PhButton>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <PhField label="البريد الإلكتروني">
+                <PhInput
+                  type="email"
+                  name="email"
+                  dir="ltr"
+                  autoComplete="username"
+                  placeholder="demo@pharmacy.example"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </PhField>
+              {!isForgot && (
+                <PhField label="كلمة المرور">
+                  <PhInput
+                    type="password"
+                    name="password"
+                    dir="ltr"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </PhField>
+              )}
+              {error && (
+                <p role="alert" className="rounded border border-destructive/30 bg-soft-error px-3 py-2 text-xs font-semibold text-destructive">
+                  {error}
+                </p>
+              )}
+              {!isForgot && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail("demo@pharmacy.example");
+                    setPassword("demo1234");
+                    setError(null);
+                  }}
+                  className="text-xs font-bold text-brand-blue hover:underline"
+                >
+                  تعبئة بيانات العرض التجريبي
+                </button>
+              )}
+              <PhButton type="submit" disabled={busy} className="h-11 w-full">
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : isForgot ? "متابعة (تجريبي)" : "تسجيل الدخول"}
+              </PhButton>
+              <div className="flex items-center justify-between text-xs">
+                {isForgot ? (
+                  <Link href="/pharmacist/login" className="flex items-center gap-1 font-semibold text-brand-blue">
+                    <ArrowLeft className="size-3" /> تسجيل الدخول
+                  </Link>
+                ) : (
+                  <Link href="/pharmacist/forgot-password" className="font-semibold text-brand-blue">
+                    نسيت كلمة المرور؟
+                  </Link>
+                )}
+                <Link href="/" className="text-muted-foreground hover:text-navy">
+                  واجهة المريض
+                </Link>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-8 space-y-2 border-t pt-5 text-[11px] text-muted-foreground">
+            <p className="flex items-start gap-2">
+              <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
+              بيانات الدخول أدناه تجريبية بالكامل ولا تمنح أي صلاحية حقيقية.
+            </p>
+            <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
+              demo@pharmacy.example / demo1234
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="hidden flex-col justify-between bg-navy p-12 text-white lg:flex">
+        <div>
+          <p className="font-brand text-sm tracking-wide text-white/60">M.A.R.O.S</p>
+          <h2 className="mt-6 max-w-md text-3xl font-bold leading-relaxed">
+            من الصيدلية إلى المخزن — في مسار واحد منظم.
+          </h2>
+          <p className="mt-4 max-w-md text-sm leading-7 text-white/70">
+            ابحث في كتالوج المخازن، قارن العروض والخصومات، ثم أنشئ طلب توريد وتابع حالته. كل البيانات هنا تعليمية وهمية.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-6 text-xs text-white/70">
+          <p>٤٠ دواءً تجريبيًا</p>
+          <p>٨ مخازن وهمية</p>
+          <p>١٢٠ عرضًا للمراجعة</p>
+        </div>
+      </div>
+    </div>
+  );
+}

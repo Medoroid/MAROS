@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520" dir="rtl">
+  <rect width="760" height="520" fill="#ffffff"/>
+  <rect x="16" y="16" width="728" height="488" fill="none" stroke="#cbd9e2" stroke-width="2"/>
+  <rect x="16" y="16" width="728" height="72" fill="#eaf3fb"/>
+  <text x="730" y="62" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="26" font-weight="bold" fill="#14558d">روشتة تجريبية — MAROS</text>
+  <text x="730" y="112" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="16" fill="#647b8d">عينة توضيحية فقط · لا تحتوي على معلومات طبية حقيقية</text>
+  <g stroke="#d8e3ea" stroke-width="2">
+    <line x1="60" y1="150" x2="700" y2="150"/>
+    <line x1="60" y1="215" x2="700" y2="215"/>
+    <line x1="60" y1="280" x2="700" y2="280"/>
+    <line x1="60" y1="345" x2="700" y2="345"/>
+  </g>
+  <text x="700" y="195" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="18" fill="#94a7b5">اسم الدواء (تجريبي)</text>
+  <text x="700" y="260" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="18" fill="#94a7b5">التركيز والشكل (تجريبي)</text>
+  <text x="700" y="325" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="18" fill="#94a7b5">ملاحظة غير طبية للعرض</text>
+  <rect x="520" y="392" width="180" height="66" fill="#eaf6f8" stroke="#16a99c" stroke-width="2"/>
+  <text x="610" y="433" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#0f7b70">DEMO ONLY</text>
+  <text x="730" y="485" text-anchor="end" font-family="Cairo, Arial, sans-serif" font-size="14" fill="#94a7b5">مرفقة تجريبية — لم تُرفع إلى أي خادم</text>
+</svg>

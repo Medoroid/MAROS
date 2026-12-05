@@ -34,3 +34,13 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Pharmacist demo interface
+
+The pharmacy → warehouse workflow is available at `/pharmacist` and is completely separate from the patient interface.
+
+- Demo login: `demo@pharmacy.example` / `demo1234` (one-click fill on `/pharmacist/login`).
+- All data is fictional and stored locally under `maros-pharmacist-v1`; nothing is sent to a backend.
+- Data provider is selected with `NEXT_PUBLIC_DATA_MODE=mock` (default). See `reports/20-pharmacist-api-integration-guide.md` for switching to a real API.
+- Details: `reports/19-pharmacist-implementation-report.md`, `reports/21-pharmacist-testing-report.md`.
+

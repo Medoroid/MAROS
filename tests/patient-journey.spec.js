@@ -78,6 +78,8 @@ test("5 - duplicate order submission is prevented", async ({ page }) => {
   await page.goto("/medicine/m1");
   await page.getByRole("button", { name: /أضف للسلة من/ }).first().click();
   await page.goto("/checkout");
+  // Wait for the client-side `ready` gate before touching the DOM directly.
+  await page.getByRole("button", { name: /تأكيد الطلب/ }).waitFor();
   await page.evaluate(() => {
     const b = Array.from(document.querySelectorAll("button")).find((x) => x.textContent.includes("تأكيد الطلب"));
     b.click();
