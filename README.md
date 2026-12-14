@@ -44,3 +44,37 @@ The pharmacy → warehouse workflow is available at `/pharmacist` and is complet
 - Data provider is selected with `NEXT_PUBLIC_DATA_MODE=mock` (default). See `reports/20-pharmacist-api-integration-guide.md` for switching to a real API.
 - Details: `reports/19-pharmacist-implementation-report.md`, `reports/21-pharmacist-testing-report.md`.
 
+## Warehouse and Admin demo portals (2026-12-11)
+
+Two independent demo portals were added on top of the existing pharmacist purchase-order model:
+
+- **Warehouse portal:** `/warehouse/login` — `warehouse@demo.maro` / `demo1234` (warehouse `w1` only).
+  Manage stock, medicines, offers, and decide on pharmacy purchase orders. Accepting an order
+  reserves stock; completing it consumes stock and notifies the pharmacist.
+- **Admin portal:** `/admin/login` — `admin@demo.maro` / `demo1234` for the limited admin role,
+  and `superadmin@demo.maro` / `demo1234` for the demo-only Super Admin role.
+  Monitor users, pharmacies, warehouses, catalogue, and both order models read-only.
+  Only Super Admin can save platform settings and export the activity log as CSV.
+
+All data is fictional and stored in browser `localStorage`. There is no backend, database,
+API route, payment, GPS, email, SMS, or WhatsApp integration. No production authentication or
+authorization is claimed.
+
+- Demo guide: `docs/DEMO-GUIDE.md`
+- Warehouse: `docs/WAREHOUSE-PORTAL.md`
+- Admin: `docs/ADMIN-PORTAL.md`
+- Super Admin: `docs/SUPER-ADMIN-DASHBOARD.md`
+- Permissions: `docs/ADMIN-PERMISSIONS.md`, `docs/ADMIN-ROLE-ASSUMPTIONS.md`
+- Integration: `docs/ORDER-INTEGRATION.md`
+- Storage: `docs/DATA-STORAGE.md`
+- Testing: `docs/TESTING.md`
+- Responsive/accessibility: `docs/RESPONSIVE-ACCESSIBILITY.md`
+- Limitations: `docs/LIMITATIONS-AND-NEXT-STEPS.md`
+- Arabic final report: `reports/25-final-delivery-report-ar.md`
+
+```bash
+npm run lint
+npm run build
+npm run test:e2e
+```
+

@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { getMedicine } from "@/lib/data";
 import { MedicineScreen } from "@/components/medicine-screen";
 
-export const instant = false; // cacheComponents: this route reads dynamic params.
 
 export async function generateMetadata({ params }) {
   const { id } = await params;

@@ -1,6 +1,5 @@
 import { PrescriptionScreen } from "@/components/prescription-screen";
 
-export const instant = false; // cacheComponents: this route reads dynamic params.
 
 export const metadata = {
   title: "رفع الروشتة — MAROS",

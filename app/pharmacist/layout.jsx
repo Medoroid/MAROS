@@ -14,7 +14,6 @@ export const metadata = {
  * Components). See node_modules/next/dist/docs/01-app/03-api-reference/
  * 03-file-conventions/02-route-segment-config/instant.md.
  */
-export const instant = false;
 
 /** Isolated providers: pharmacist demo state never touches the patient store.
  *  Patient orders (workflow A) and warehouse purchases (workflow B) are kept

@@ -15,7 +15,6 @@ export const metadata = {
  * allowed to block — the first HTML already contains the matching results
  * instead of an empty Suspense fallback.
  */
-export const instant = false;
 
 export default async function SearchPage() {
   await connection();

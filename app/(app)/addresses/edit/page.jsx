@@ -1,6 +1,5 @@
 import { AddressEditScreen } from "@/components/address-edit-screen";
 
-export const instant = false; // cacheComponents: this route reads the ?id= search param.
 
 export const metadata = {
   title: "عنوان التوصيل — MAROS",

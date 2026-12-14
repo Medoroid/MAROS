@@ -7,7 +7,6 @@ export const metadata = {
   description: "ابحث بالاسم أو المادة الفعالة وصفِ حسب المخزن والسعر والتوفر.",
 };
 
-export const instant = false;
 
 export default async function MedicinesPage() {
   await connection();

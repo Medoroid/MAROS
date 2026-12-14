@@ -72,7 +72,7 @@ test("summary metrics reflect the seeded patient-orders dataset", async ({ page 
 test("search by order number and by patient name, with a real empty state", async ({ page }) => {
   await login(page);
   await openList(page);
-  const search = page.getByRole("textbox", { name: "بحث برقم الطلب أو اسم المريض" });
+  const search = page.getByRole("searchbox", { name: "بحث برقم الطلب أو اسم المريض" });
 
   await search.fill("MR-5001");
   await expect(page.getByTestId("patient-order-row")).toHaveCount(1);
@@ -107,12 +107,12 @@ test("quick filters and advanced filters narrow the dataset without inventing st
     await expect(row.locator('[data-testid="status-badge"]')).toHaveAttribute("data-value", "preparing");
   }
 
-  await page.getByLabel("حالة التنفيذ").selectOption("");
-  await page.getByLabel("مراجعة الروشتة").selectOption("pending");
+  await page.getByRole("combobox", { name: "حالة التنفيذ", exact: true }).selectOption("");
+  await page.getByRole("combobox", { name: "مراجعة الروشتة", exact: true }).selectOption("pending");
   await expect(page.getByTestId("patient-order-row")).toHaveCount(3);
 
-  await page.getByLabel("مراجعة الروشتة").selectOption("");
-  await page.getByLabel("الروشتة").selectOption("false");
+  await page.getByRole("combobox", { name: "مراجعة الروشتة", exact: true }).selectOption("");
+  await page.getByRole("combobox", { name: "الروشتة", exact: true }).selectOption("false");
   for (const row of await page.getByTestId("patient-order-row").all()) {
     await expect(row).toContainText("لا تحتاج");
   }
@@ -261,7 +261,7 @@ test("rejecting requires a reason, blocks further transitions and persists", asy
 
   await page.reload();
   await expect(page.getByTestId("decision-badge").first()).toHaveAttribute("data-value", "rejected");
-  await expect(page.getByText(/سبب اختبار: صنف غير متاح/)).toBeVisible();
+  await expect(page.getByText(/الطلب مرفوض. السبب: سبب اختبار: صنف غير متاح/)).toBeVisible();
 });
 
 test("blocked orders expose honest reasons instead of non-functional actions", async ({ page }) => {
@@ -308,7 +308,8 @@ test("patient notifications are separated, linked to details and individually re
   const detailLink = acceptedNote.getByRole("link", { name: "عرض طلب المريض" });
   await expect(detailLink).toHaveAttribute("href", "/pharmacist/patient-orders/MR-5001");
   await detailLink.click();
-  await expect(page.locator("h1")).toContainText("MR-5001");
+  await expect(page).toHaveURL(/\/pharmacist\/patient-orders\/MR-5001$/);
+  await expect(page.getByRole("heading", { level: 1, name: /MR-5001/ })).toBeVisible();
 
   await goToNotifications(page);
   await page.getByRole("button", { name: /^طلبات المرضى/ }).click();

@@ -1,6 +1,5 @@
 import { PatientOrdersScreen } from "@/components/pharmacist/patient-orders-screen";
 
-export const instant = false; // demo data loads client-side; navigation intentionally blocks
 
 export const metadata = {
   title: "طلبات المرضى — بوابة الصيدلي — MAROS",

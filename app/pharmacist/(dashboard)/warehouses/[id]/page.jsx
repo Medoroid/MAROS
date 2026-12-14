@@ -1,6 +1,5 @@
 import { WarehouseDetailsScreen } from "@/components/pharmacist/warehouse-details-screen";
 
-export const instant = false; // demo data loads client-side; navigation intentionally blocks
 
 export const metadata = {
   title: "تفاصيل المخزن — بوابة الصيدلي — MAROS",

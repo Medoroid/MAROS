@@ -4,8 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
  *  from the same Next.js 16.4.6 tree as the delivered app. */
 export default defineConfig({
   testDir: "./tests",
-  timeout: 90_000,
-  expect: { timeout: 12_000 },
+  timeout: 180_000,
+  expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,

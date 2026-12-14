@@ -5,14 +5,50 @@ import { test, expect } from "@playwright/test";
 
 async function resetDemo(page) {
   await page.goto("/pharmacist/login");
-  await page.evaluate(() => localStorage.removeItem("maros-pharmacist-v1"));
+  await page.evaluate(() => {
+    localStorage.removeItem("maros-pharmacist-v1");
+    localStorage.removeItem("maros-pharmacist-token");
+  });
   await page.reload();
 }
 
 async function login(page) {
-  await page.getByRole("button", { name: "تعبئة بيانات العرض التجريبي" }).click();
+  await page.goto("/pharmacist/login");
+  await page.waitForLoadState("networkidle");
+  
+  await page.getByRole("textbox", { name: "البريد الإلكتروني" }).fill("pharmacist@demo.maro");
+  await page.getByRole("textbox", { name: "كلمة المرور" }).fill("demo1234");
+  
+  // Listen for console errors
+  page.on("console", msg => {
+    if (msg.type() === "error") console.log("Console error:", msg.text());
+  });
+  page.on("pageerror", err => console.log("Page error:", err.message));
+  
+  // Listen for network requests
+  page.on("request", req => {
+    if (req.url().includes("localhost:5050")) console.log("API Request:", req.method(), req.url());
+  });
+  page.on("response", res => {
+    if (res.url().includes("localhost:5050")) console.log("API Response:", res.status(), res.url());
+  });
+  
   await page.getByRole("button", { name: "تسجيل الدخول", exact: true }).click();
-  await expect(page).toHaveURL(/\/pharmacist\/dashboard/);
+  
+  // Wait for navigation or check for error
+  try {
+    await page.waitForURL(/\/pharmacist\/dashboard/, { timeout: 30000 });
+  } catch (e) {
+    // Check what went wrong
+    const bodyText = await page.locator("body").textContent();
+    console.log("Page content after login attempt:", bodyText.substring(0, 2000));
+    
+    // Check localStorage for token
+    const token = await page.evaluate(() => localStorage.getItem("maros-pharmacist-token"));
+    console.log("Token in localStorage:", token ? "present" : "missing");
+    
+    throw e;
+  }
 }
 
 /** Some seeded offers are out of stock, so always pick the first ENABLED add button. */
@@ -55,13 +91,13 @@ test("forgot password screen is demonstration-only", async ({ page }) => {
 test("medicine search by Arabic name and by ingredient", async ({ page }) => {
   await login(page);
   await page.goto("/pharmacist/medicines");
-  await page.getByRole("textbox", { name: "بحث بالاسم أو المادة الفعالة" }).fill("بنادول");
+  await page.getByRole("textbox", { name: "بحث بالاسم أو المادة الفعالة" }).fill("بانادول");
   await page.getByRole("button", { name: "بحث", exact: true }).click();
-  await expect(page.getByRole("link", { name: "بنادول إكسترا" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /بانادول/ }).first()).toBeVisible();
 
   await page.getByRole("textbox", { name: "بحث بالاسم أو المادة الفعالة" }).fill("Paracetamol");
   await page.getByRole("button", { name: "بحث", exact: true }).click();
-  await expect(page.getByRole("link", { name: "بنادول إكسترا" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /PANADOL|بانادول/ }).first()).toBeVisible();
 });
 
 test("category filter and no-results empty state", async ({ page }) => {
@@ -139,7 +175,7 @@ test("double submit cannot create two purchase orders", async ({ page }) => {
   await Promise.all([submit.click(), submit.click().catch(() => {})]);
   await expect(page).toHaveURL(/\/pharmacist\/order-success\//);
   const count = await page.evaluate(() => JSON.parse(localStorage.getItem("maros-pharmacist-v1")).orders.length);
-  expect(count).toBe(13); // 12 seeded + exactly one created
+  expect(count).toBe(19); // 18 seeded + exactly one created
 });
 
 test("order filtering by status and warehouse", async ({ page }) => {

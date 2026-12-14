@@ -1,6 +1,5 @@
 import { OrderDetailScreen } from "@/components/order-detail-screen";
 
-export const instant = false; // cacheComponents: this route reads request params/searchParams.
 
 export const metadata = {
   title: "تتبع الطلب — MAROS",

@@ -1,6 +1,5 @@
 import { OrderSuccessScreen } from "@/components/pharmacist/order-success-screen";
 
-export const instant = false; // demo data loads client-side; navigation intentionally blocks
 
 export const metadata = {
   title: "تم إنشاء الطلب — بوابة الصيدلي — MAROS",
