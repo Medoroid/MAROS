@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { MapPin, Truck, Clock, Phone, Pill, ChevronLeft, ChevronRight, Filter, X, ArrowUp, ArrowDown, Map, List, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Input, Select } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
@@ -90,17 +91,13 @@ export default function MedicinePharmaciesClient({ medicineId: propMedicineId })
     }
   }, [medicineId, router, userLocation]);
 
+  // Debounced reload: `loadData` already depends on `userLocation`, so this
+  // single effect covers both the initial load and location changes without
+  // firing the request twice.
   useEffect(() => {
     const timer = setTimeout(() => loadData(), 0);
     return () => clearTimeout(timer);
   }, [loadData]);
-
-  // Reload when user location changes
-  useEffect(() => {
-    if (userLocation) {
-      loadData();
-    }
-  }, [userLocation, loadData]);
 
   const filteredPharmacies = pharmacies
     .filter(p => {

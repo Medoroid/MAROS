@@ -1,9 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { getAdminService } from "@/lib/admin/service-entry";
 import { hasPermission } from "@/lib/admin/permissions";
 import { ROLE_SCOPES, getRoleSession, logoutRole, subscribeRoleSession } from "@/lib/auth/role-session";
+import { isHttpMode, routeForRole, verifySession } from "@/lib/auth/http-session";
 
 const AdminContext = createContext(null);
 
@@ -13,6 +15,7 @@ const AdminContext = createContext(null);
  */
 export function AdminProvider({ children }) {
   const service = useMemo(() => getAdminService(), []);
+  const router = useRouter();
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -36,8 +39,23 @@ export function AdminProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
       if (cancelled) return;
+      if (isHttpMode()) {
+        // Authoritative backend check before revealing any protected content.
+        const user = await verifySession();
+        if (cancelled) return;
+        // Backend role decides: a signed-in user of another role is routed to
+        // their own portal instead of seeing admin content.
+        if (user && user.role !== "admin") {
+          router.replace(routeForRole(user.role));
+          return;
+        }
+        setSession(user ? getRoleSession(ROLE_SCOPES.ADMIN) : null);
+        setReady(true);
+        if (user) refreshNotifications();
+        return;
+      }
       const initial = getRoleSession(ROLE_SCOPES.ADMIN);
       setSession(initial);
       setReady(true);
@@ -54,7 +72,7 @@ export function AdminProvider({ children }) {
       window.clearTimeout(timer);
       unsubscribe();
     };
-  }, [refreshNotifications]);
+  }, [refreshNotifications, router]);
 
   const logout = useCallback(async () => {
     await logoutRole(ROLE_SCOPES.ADMIN);

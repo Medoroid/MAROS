@@ -64,15 +64,19 @@
   border: none;
 }
 
-/* Pharmacy marker styles */
+/* Pharmacy marker styles.
+   IMPORTANT: never animate `transform` on a Leaflet marker. CSS animations
+   outrank the inline `translate3d(...)` Leaflet writes to place the icon, so a
+   transform keyframe silently freezes the marker at the pane's origin — i.e.
+   outside the visible frame. Animate `filter` instead: same glow, and the
+   marker keeps the position Leaflet gave it. */
 .pharmacy-marker {
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.2));
+  transition: filter 0.2s ease;
 }
 
 .pharmacy-marker:hover {
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.3));
-  transform: scale(1.1);
-  transition: all 0.2s ease;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.35));
 }
 
 .selected-pharmacy-marker {
@@ -179,9 +183,11 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Glow pulse — deliberately NOT a `transform` scale: see the note on
+   .selected-pharmacy-marker above. */
 @keyframes pulse-marker {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+  0%, 100% { filter: drop-shadow(0 4px 10px rgb(245 158 11 / 0.35)); }
+  50% { filter: drop-shadow(0 6px 20px rgb(245 158 11 / 0.8)); }
 }
 
 @keyframes pulse-location {

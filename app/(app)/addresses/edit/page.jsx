@@ -1,3 +1,4 @@
+import { PatientGuard } from "@/components/patient/PatientGuard";
 import { AddressEditScreen } from "@/components/address-edit-screen";
 
 
@@ -8,5 +9,9 @@ export const metadata = {
 
 export default async function AddressEditPage({ searchParams }) {
   const sp = await searchParams;
-  return <AddressEditScreen id={typeof sp?.id === "string" ? sp.id : null} />;
+  return (
+    <PatientGuard>
+      <AddressEditScreen id={typeof sp?.id === "string" ? sp.id : null} />
+    </PatientGuard>
+  );
 }

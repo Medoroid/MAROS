@@ -83,13 +83,15 @@ export const RoleSelection = () => {
           ))}
         </div>
 
-        {/* Admin Access Link */}
         <div className="mt-12 text-center">
-          <p className="text-sm text-muted-foreground mb-3">
-            هل أنت مدير نظام؟ <Link href="/admin/login" className="text-brand-blue hover:underline font-medium">دخول المشرفين</Link>
-          </p>
-          <p className="text-xs text-muted-foreground/70">
-            وصول محدود لإدارة المنصة والمستخدمين والاعتمادات
+          <Link
+            href="/role"
+            className="text-sm font-medium text-brand-blue hover:underline"
+          >
+            عرض كل الأدوار والبوابات
+          </Link>
+          <p className="mt-2 text-xs text-muted-foreground/70">
+            إدارة المنصة لا تظهر ضمن خيارات التسجيل العام — تُفتح من بوابة الإدارة مباشرة.
           </p>
         </div>
       </div>

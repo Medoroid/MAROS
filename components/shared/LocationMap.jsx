@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
-import { MapPin, Navigation, Crosshair, Locate } from "lucide-react";
+import { MapPin, Navigation, Crosshair, Locate, AlertTriangle, WifiOff, Map, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import "leaflet/dist/leaflet.css";
@@ -10,6 +10,13 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { Icon, icon } from "leaflet";
+import { 
+  validateCoordinates, 
+  extractValidCoordinates, 
+  filterValidLocations, 
+  DEFAULT_CENTER,
+  getValidCenter 
+} from "@/lib/map-utils";
 
 // Fix Leaflet default icon paths
 const DefaultIcon = icon({
@@ -55,23 +62,130 @@ const selectedIcon = icon({
   className: "selected-marker",
 });
 
+// Error state types
+const ErrorState = {
+  NONE: "none",
+  LOADING: "loading",
+  TILE_ERROR: "tile_error",
+  LOCATION_PERMISSION_DENIED: "location_permission_denied",
+  GEOLOCATION_UNAVAILABLE: "geolocation_unavailable",
+  API_ERROR: "api_error",
+  INVALID_COORDINATES: "invalid_coordinates",
+  NO_LOCATIONS: "no_locations",
+};
+
+// Error messages in Arabic
+const ERROR_MESSAGES = {
+  [ErrorState.TILE_ERROR]: {
+    title: "تعذر تحميل صور الخريطة",
+    message: "فشل تحميل صور OpenStreetMap. تحقق من اتصالك بالإنترنت.",
+    icon: WifiOff,
+    retryable: true,
+  },
+  [ErrorState.LOCATION_PERMISSION_DENIED]: {
+    title: "تم رفض إذن الموقع",
+    message: "لم يتم منح إذن الوصول للموقع. يرجى تفعيله من إعدادات المتصفح.",
+    icon: ShieldAlert,
+    retryable: false,
+  },
+  [ErrorState.GEOLOCATION_UNAVAILABLE]: {
+    title: "خدمة الموقع غير متاحة",
+    message: "جهازك أو متصفحك لا يدعم تحديد الموقع الجغرافي.",
+    icon: Map,
+    retryable: false,
+  },
+  [ErrorState.API_ERROR]: {
+    title: "فشل تحميل بيانات المواقع",
+    message: "تعذر جلب بيانات الصيدليات/المخازن من الخادم.",
+    icon: AlertTriangle,
+    retryable: true,
+  },
+  [ErrorState.INVALID_COORDINATES]: {
+    title: "إحداثيات غير صالحة",
+    message: "بعض المواقع لديها إحداثيات غير صحيحة أو مفقودة.",
+    icon: AlertTriangle,
+    retryable: false,
+  },
+  [ErrorState.NO_LOCATIONS]: {
+    title: "لا توجد مواقع للعرض",
+    message: "لم يتم العثور على صيدليات أو مخازن في المنطقة المحددة.",
+    icon: Map,
+    retryable: false,
+  },
+};
+
+// Tile layer retry logic
+function TileLayerWithRetry({ 
+  url, 
+  attribution, 
+  maxZoom, 
+  minZoom, 
+  onTileError,
+  onTileLoad,
+  retries = 3,
+  retryDelay = 1000,
+}) {
+  const [tileUrl, setTileUrl] = useState(url);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (failed && attempt < retries) {
+      const timer = setTimeout(() => {
+        setAttempt(a => a + 1);
+        setFailed(false);
+      }, retryDelay * (attempt + 1));
+      return () => clearTimeout(timer);
+    }
+  }, [failed, attempt, retries, retryDelay]);
+
+  const handleTileError = useCallback((e) => {
+    console.warn("Tile load error:", e.target.src);
+    onTileError?.(e);
+    if (attempt < retries) {
+      setFailed(true);
+    }
+  }, [onTileError, attempt, retries]);
+
+  const handleTileLoad = useCallback((e) => {
+    onTileLoad?.(e);
+    setFailed(false);
+    setAttempt(0);
+  }, [onTileLoad]);
+
+  if (failed && attempt >= retries) {
+    // After all retries failed, trigger error state
+    setTimeout(() => onTileError?.(new Error("Max retries exceeded")), 0);
+  }
+
+  return (
+    <TileLayer
+      url={tileUrl}
+      attribution={attribution}
+      maxZoom={maxZoom}
+      minZoom={minZoom}
+      onTileError={handleTileError}
+      onTileLoad={handleTileLoad}
+    />
+  );
+}
+
 // Component to handle map interactions
 function MapInteractions({ 
   onMapClick, 
   onZoomChange,
   userLocation,
   setUserLocation,
+  userZoom = 13,
   locations,
   selectedLocationId,
   onLocationClick 
 }) {
   const mapRef = useRef(null);
 
-  useEffect(() => {
-    if (mapRef.current && userLocation) {
-      mapRef.current.setView([userLocation.lat, userLocation.lng], 13);
-    }
-  }, [userLocation]);
+  // NOTE: deliberately NO auto-centering effect here. The parent fits the view
+  // to (markers ∪ user location); having a second centering rule on top of it
+  // used to yank the view back from anyone who was panning or zooming.
 
   const handleMapClick = useCallback((e) => {
     if (onMapClick) onMapClick(e.latlng);
@@ -85,49 +199,71 @@ function MapInteractions({
 
   const locateUser = useCallback(async () => {
     if (!navigator.geolocation) {
-      alert("المتصفح لا يدعم تحديد الموقع");
-      return;
+      return { error: ErrorState.GEOLOCATION_UNAVAILABLE };
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const newLocation = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        setUserLocation(newLocation);
-        if (mapRef.current) {
-          mapRef.current.setView([newLocation.lat, newLocation.lng], 14);
-        }
-      },
-      (error) => {
-        console.error("Geolocation error:", error);
-        alert("تعذر الحصول على موقعك. يرجى تفعيل خدمة الموقع.");
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  }, [setUserLocation]);
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const newLocation = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+          setUserLocation?.(newLocation);
+          if (mapRef.current) {
+            mapRef.current.setView([newLocation.lat, newLocation.lng], userZoom);
+          }
+          resolve({ success: true });
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          let errorState;
+          switch (error.code) {
+            case error.PERMISSION_DENIED:
+              errorState = ErrorState.LOCATION_PERMISSION_DENIED;
+              break;
+            case error.POSITION_UNAVAILABLE:
+              errorState = ErrorState.GEOLOCATION_UNAVAILABLE;
+              break;
+            case error.TIMEOUT:
+              errorState = ErrorState.GEOLOCATION_UNAVAILABLE;
+              break;
+            default:
+              errorState = ErrorState.GEOLOCATION_UNAVAILABLE;
+          }
+          resolve({ error: errorState });
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+  }, [setUserLocation, userZoom]);
 
-  const mapEvents = useMapEvents({
+  // NOTE: useMapEvents registers the handlers as a side effect and returns
+  // the Leaflet map instance — rendering that object would throw
+  // "Objects are not valid as a React child" (React error #31).
+  useMapEvents({
     click: handleMapClick,
     zoomend: handleZoomChange,
   });
 
   return (
     <>
-      {mapEvents}
-      <div className="absolute top-4 start-4 z-10 flex flex-col gap-2 rtl:start-auto rtl:end-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={locateUser}
-          className="gap-1.5 shadow-lg"
-          title="تحديد موقعي"
-        >
-          <Locate className="size-4" />
-          <span className="hidden sm:inline">موقعي</span>
-        </Button>
-      </div>
+      {/* Only when the host page accepts a location back — otherwise the
+          button would have nowhere to put the result. */}
+      {setUserLocation && (
+        <div className="absolute top-4 start-4 z-10 flex flex-col gap-2 rtl:start-auto rtl:end-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={locateUser}
+            className="gap-1.5 shadow-lg"
+            title="تحديد موقعي"
+          >
+            <Locate className="size-4" />
+            <span className="hidden sm:inline">موقعي</span>
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -153,21 +289,74 @@ export function LocationMap({
   attribution = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }) {
   const [mapInstance, setMapInstance] = useState(null);
-  const [mapReady, setMapReady] = useState(false);
+  const [errorState, setErrorState] = useState(ErrorState.NONE);
+  const [tileLoadAttempt, setTileLoadAttempt] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
+  const maxRetries = 3;
+  const containerRef = useRef(null);
 
   const handleMapRef = useCallback((instance) => {
     if (instance) {
-      setMapInstance(instance.leafletElement);
-      setMapReady(true);
+      // react-leaflet v5 hands the Leaflet Map instance straight to the ref
+      // (there is no `.leafletElement` wrapper as in v2).
+      setMapInstance(instance);
     }
   }, []);
 
-  // Center map on user location when it changes
-  useEffect(() => {
-    if (mapInstance && userLocation) {
-      mapInstance.setView([userLocation.lat, userLocation.lng], zoom, { animate: true });
+  // ── View fitting ────────────────────────────────────────────────────────
+  // The view used to be pinned to `center` @ `zoom` while the markers spread
+  // across a whole city, so every marker rendered in the DOM but sat outside
+  // the visible frame: the map looked empty even with 10 (home) / 50
+  // (patient) markers on it. Fit everything that should be visible instead.
+  const boundsData = useMemo(() => {
+    const pts = [];
+    for (const l of locations) {
+      const la = l?.latitude ?? l?.lat;
+      const lo = l?.longitude ?? l?.lng;
+      if (Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) {
+        pts.push([la, lo]);
+      }
     }
-  }, [mapInstance, userLocation, zoom]);
+    // Include the user's own position so granting geolocation can never push
+    // the "me" marker outside the frame.
+    if (showUserLocation && userLocation && Number.isFinite(userLocation.lat) && Number.isFinite(userLocation.lng)) {
+      pts.push([userLocation.lat, userLocation.lng]);
+    }
+    if (!pts.length) return null;
+    const lats = pts.map((p) => p[0]);
+    const lngs = pts.map((p) => p[1]);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    return {
+      // Identity of the DATA, not of the array: re-renders must not re-fit
+      // (that would cancel a pan the user just did).
+      key: `${locations.map((l) => String(l?.id ?? "")).join("|")}@${userLocation ? `${userLocation.lat},${userLocation.lng}` : ""}`,
+      bounds: [[minLat, minLng], [maxLat, maxLng]],
+      fallback: [(minLat + maxLat) / 2, (minLng + maxLng) / 2],
+    };
+  }, [locations, userLocation, showUserLocation]);
+
+  const fittedRef = useRef(null);
+
+  const fitToData = useCallback(() => {
+    if (!mapInstance || !boundsData || fittedRef.current === boundsData.key) return;
+    // A container with no size yet (hidden tab / pre-layout) would compute
+    // garbage bounds — leave it unfitted and retry on the next resize event.
+    const size = mapInstance.getSize();
+    if (size.x === 0 || size.y === 0) return;
+    fittedRef.current = boundsData.key;
+    const latSpan = Math.abs(boundsData.bounds[1][0] - boundsData.bounds[0][0]);
+    const lngSpan = Math.abs(boundsData.bounds[1][1] - boundsData.bounds[0][1]);
+    if (latSpan === 0 && lngSpan === 0) {
+      mapInstance.setView(boundsData.fallback, zoom, { animate: false });
+    } else {
+      mapInstance.fitBounds(boundsData.bounds, { padding: [40, 40], maxZoom: 15, animate: false });
+    }
+  }, [mapInstance, boundsData, zoom]);
+
+  useEffect(() => {
+    fitToData();
+  }, [fitToData]);
 
   // Center map on selected location
   useEffect(() => {
@@ -181,7 +370,70 @@ export function LocationMap({
     }
   }, [mapInstance, selectedLocationId, locations]);
 
-  const mapCenter = center || userLocation || { lat: 30.0444, lng: 31.2357 }; // Default to Cairo
+  // Handle container resize and visibility changes
+  useEffect(() => {
+    if (!mapInstance) return;
+    
+    const handleResize = () => {
+      mapInstance.invalidateSize();
+      fitToData(); // the container may have been hidden when we first tried
+    };
+
+    window.addEventListener("resize", handleResize);
+    
+    // Also handle when container becomes visible (e.g., tab switching)
+    const observer = new ResizeObserver(() => {
+      mapInstance.invalidateSize();
+      fitToData();
+    });
+    
+    if (containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer.disconnect();
+    };
+  }, [mapInstance, fitToData]);
+
+  // Tile error handling
+  const handleTileError = useCallback((e) => {
+    console.warn("Tile load error:", e?.target?.src || e);
+    setTileLoadAttempt(prev => prev + 1);
+    if (tileLoadAttempt + 1 >= 3) {
+      setErrorState(ErrorState.TILE_ERROR);
+    }
+  }, [tileLoadAttempt]);
+
+  const handleTileLoad = useCallback(() => {
+    setTileLoadAttempt(0);
+    if (errorState === ErrorState.TILE_ERROR) {
+      setErrorState(ErrorState.NONE);
+    }
+  }, [errorState]);
+
+  const handleRetry = useCallback(() => {
+    setErrorState(ErrorState.NONE);
+    setTileLoadAttempt(0);
+    setRetryCount(prev => prev + 1);
+    // Force re-render of TileLayer by changing key
+    // This is handled by the component remounting
+  }, []);
+
+  // Validate locations and filter out invalid ones
+  const { validLocations, invalidLocations } = filterValidLocations(locations);
+
+  // Show warning if some locations were filtered out
+  useEffect(() => {
+    if (invalidLocations.length > 0) {
+      console.warn(`${invalidLocations.length} locations filtered out due to invalid coordinates:`, 
+        invalidLocations.map(l => ({ id: l.id, name: l.name || l.nameAr, error: l._validationError })));
+    }
+  }, [invalidLocations]);
+
+  // Determine map center
+  const mapCenter = getValidCenter(center || userLocation);
 
   const getIcon = (isSelected, type) => {
     if (isSelected) return selectedIcon;
@@ -189,7 +441,6 @@ export function LocationMap({
   };
 
   const getLocationCoords = (location) => {
-    // Support both camelCase and snake_case from different APIs
     return {
       lat: location.latitude ?? location.lat,
       lng: location.longitude ?? location.lng,
@@ -228,14 +479,79 @@ export function LocationMap({
     return location.workingHours;
   };
 
+  // Render error state
+  const renderErrorState = () => {
+    const error = ERROR_MESSAGES[errorState] || ERROR_MESSAGES[ErrorState.API_ERROR];
+    const Icon = error.icon;
+    
+    return (
+      <div className={cn("surface flex flex-col items-center justify-center gap-4 p-6", className)} style={{ height, width }}>
+        <Icon className="size-12 text-warning" />
+        <div className="text-center">
+          <h3 className="font-bold text-navy">{error.title}</h3>
+          <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+          {error.retryable && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleRetry}
+              className="mt-4 gap-2"
+            >
+              <RefreshCw className="size-4" />
+              إعادة المحاولة
+            </Button>
+          )}
+          {!error.retryable && (
+            <p className="mt-4 text-xs text-muted-foreground">
+              إذا استمرت المشكلة، يرجى المحاولة لاحقاً أو التواصل مع الدعم.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Render empty state
+  const renderEmptyState = () => {
+    const error = ERROR_MESSAGES[ErrorState.NO_LOCATIONS];
+    const Icon = error.icon;
+    
+    return (
+      <div className={cn("surface flex flex-col items-center justify-center gap-4 p-6", className)} style={{ height, width }}>
+        <Icon className="size-12 text-muted-foreground" />
+        <div className="text-center">
+          <h3 className="font-bold text-navy">{error.title}</h3>
+          <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        </div>
+      </div>
+    );
+  };
+
+  // Show error state if any
+  if (errorState !== ErrorState.NONE) {
+    return renderErrorState();
+  }
+
+  // Show empty state if no valid locations
+  if (validLocations.length === 0 && locations.length > 0) {
+    return renderEmptyState();
+  }
+
+  // NOTE: MapContainer must render unconditionally. Gating it behind a
+  // `mapReady` flag deadlocks the component: `mapReady` is only set from
+  // MapContainer's own ref callback, so the skeleton below would never be
+  // replaced by an actual map.
   return (
-    <div className={cn("relative rounded-2xl overflow-hidden border border-border", className)} style={{ height, width }}>
+    <div 
+      ref={containerRef}
+      className={cn("relative rounded-2xl overflow-hidden border border-border", className)} 
+      style={{ height, width }}
+    >
       <MapContainer
         ref={handleMapRef}
         center={[mapCenter.lat, mapCenter.lng]}
         zoom={zoom}
         zoomControl={false}
-        attributionControl={false}
         scrollWheelZoom={interactive}
         dragging={interactive}
         touchZoom={interactive}
@@ -245,29 +561,28 @@ export function LocationMap({
         tap={interactive}
         className="h-full w-full"
       >
-        <TileLayer
+        <TileLayerWithRetry
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution={attribution}
           maxZoom={19}
           minZoom={3}
+          onTileError={handleTileError}
+          onTileLoad={handleTileLoad}
         />
 
         {/* User Location Marker */}
         {showUserLocation && userLocation && (
-          <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon} zIndexOffset={1000}>
+          <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon} zIndexOffset={1000} bubblingMouseEvents={false}>
             <Popup>
               <div className="text-center p-1">
                 <p className="font-medium text-navy">موقعك الحالي</p>
-                <p className="text-xs text-muted-foreground">
-                  دقة: ~{Math.round((navigator.geolocation?.getCurrentPosition?.()?.coords?.accuracy || 10))}م
-                </p>
               </div>
             </Popup>
           </Marker>
         )}
 
         {/* Location Markers */}
-        {locations.map((location) => {
+        {validLocations.map((location) => {
           const coords = getLocationCoords(location);
           const isSelected = String(location.id) === String(selectedLocationId);
           const hasValidCoords = coords.lat && coords.lng && 
@@ -283,6 +598,9 @@ export function LocationMap({
               position={[coords.lat, coords.lng]}
               icon={getIcon(isSelected, locationType)}
               zIndexOffset={isSelected ? 500 : 100}
+              // Keep the marker's click from bubbling to the map, otherwise
+              // the map's closePopupOnClick closes the popup we just opened.
+              bubblingMouseEvents={false}
             >
               <Popup
                 className="location-popup"
@@ -362,6 +680,7 @@ export function LocationMap({
             onZoomChange={onZoomChange}
             userLocation={userLocation}
             setUserLocation={onUserLocationChange}
+            userZoom={zoom}
             locations={locations}
             selectedLocationId={selectedLocationId}
             onLocationClick={onLocationClick}
@@ -391,8 +710,8 @@ export function LocationMap({
         </Button>
       </div>
 
-      {/* Legend */}
-      <div className="absolute bottom-4 end-4 z-10 rtl:end-auto rtl:start-4">
+      {/* Legend (raised so it never covers Leaflet's attribution control) */}
+      <div className="absolute bottom-8 end-4 z-10 rtl:end-auto rtl:start-4">
         <div className="bg-card/95 backdrop-blur-sm rounded-lg border border-border p-3 shadow-lg text-xs">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-4 h-4 rounded-full bg-teal flex items-center justify-center">

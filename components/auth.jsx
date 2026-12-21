@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -14,6 +15,17 @@ import {
   UserRound,
 } from "lucide-react";
 import { Btn, Logo } from "@/components/maros";
+import {
+  friendlyAuthError,
+  forgotPassword,
+  isHttpMode,
+  login as httpLogin,
+  passwordPolicyOk,
+  register as httpRegister,
+  resetPassword,
+  routeForRole,
+} from "@/lib/auth/http-session";
+import { GoogleLoginButton } from "@/components/google-login-button";
 
 /* ------------------------------------------------------------------ */
 /* Splash (welcome screen + first-arrival overlay)                     */
@@ -75,6 +87,7 @@ export function IntroOnArrival({ children }) {
 /* ------------------------------------------------------------------ */
 
 function AuthLayout({ title, subtitle, children }) {
+  const httpMode = isHttpMode();
   return (
     <IntroOnArrival>
       <div className="min-h-screen bg-card">
@@ -110,7 +123,10 @@ function AuthLayout({ title, subtitle, children }) {
           </div>
           {children}
           <p className="mt-7 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-            <ShieldCheck className="size-3.5" /> تجربة تجريبية · بدون حساب فعلي أو إرسال بريد
+            <ShieldCheck className="size-3.5" />
+            {httpMode
+              ? "اتصال آمن بالباك إند · الدور يُحدَّد من الخادم بعد تسجيل الدخول"
+              : "تجربة تجريبية · بدون حساب فعلي أو إرسال بريد"}
           </p>
         </main>
       </div>
@@ -196,6 +212,22 @@ const SUCCESS = {
   },
 };
 
+/** Real-backend success copy (http mode). */
+const HTTP_SUCCESS = {
+  forgot: {
+    title: "تم استلام الطلب",
+    body: "إذا كان البريد مسجلاً لدينا فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور.",
+    href: "/login",
+    cta: "الرجوع لتسجيل الدخول",
+  },
+  reset: {
+    title: "تم تغيير كلمة المرور",
+    body: "تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.",
+    href: "/login",
+    cta: "تسجيل الدخول",
+  },
+};
+
 function validateCredentials(email, password) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "اكتب بريد إلكتروني صحيح.";
   if (password.length < 8) return "كلمة السر لازم تكون ٨ حروف أو أكتر.";
@@ -208,17 +240,20 @@ function validateCredentials(email, password) {
  * are preserved from the reference design; no backend call, no session.
  */
 export function AuthForm({ mode }) {
+  const router = useRouter();
+  const httpMode = isHttpMode();
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [devLink, setDevLink] = useState(null);
   const info = COPY[mode] ?? COPY.login;
-  const done = SUCCESS[mode] ?? SUCCESS.login;
+  const done = (httpMode && HTTP_SUCCESS[mode]) || SUCCESS[mode] || SUCCESS.login;
 
   async function onSubmit(event) {
     event.preventDefault();
     setError(null);
     const data = new FormData(event.currentTarget);
-    const email = String(data.get("email") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim().toLowerCase();
     const password = String(data.get("password") ?? "");
     const name = String(data.get("name") ?? "").trim();
 
@@ -229,11 +264,47 @@ export function AuthForm({ mode }) {
     if (mode === "signup" && name.length < 2) return setError("اكتب اسمك من حرفين على الأقل.");
     if ((mode === "signup" || mode === "reset") && password !== data.get("confirm"))
       return setError("كلمتا السر مش متطابقتين.");
+    if (httpMode && (mode === "signup" || mode === "reset") && !passwordPolicyOk(password))
+      return setError("كلمة السر: ٨ أحرف على الأقل وتشمل حرفًا ورقمًا.");
 
     setBusy(true);
-    await new Promise((resolve) => setTimeout(resolve, 850));
-    setBusy(false);
-    setSuccess(true);
+    try {
+      if (httpMode) {
+        // Real backend calls — the role always comes from the server.
+        if (mode === "login") {
+          const user = await httpLogin(email, password);
+          router.push(routeForRole(user.role));
+          router.refresh();
+          return;
+        }
+        if (mode === "signup") {
+          await httpRegister({ fullName: name, email, password, portal: "patient" });
+          router.push("/patient/dashboard");
+          router.refresh();
+          return;
+        }
+        if (mode === "forgot") {
+          const result = await forgotPassword(email);
+          setDevLink(result?.devResetUrl || null);
+          setSuccess(true);
+          return;
+        }
+        if (mode === "reset") {
+          const token = new URLSearchParams(window.location.search).get("token") || "";
+          if (!token) return setError("رابط إعادة التعيين غير صالح. اطلب رابطًا جديدًا.");
+          await resetPassword(token, password);
+          setSuccess(true);
+          return;
+        }
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 850));
+        setSuccess(true);
+      }
+    } catch (err) {
+      setError(httpMode ? friendlyAuthError(err) : (err?.message ?? "تعذّر إكمال الطلب."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -245,6 +316,14 @@ export function AuthForm({ mode }) {
           </span>
           <h2 className="mt-4 font-bold text-navy">{done.title}</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{done.body}</p>
+          {devLink && (
+            <a
+              href={devLink}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-md border border-brand-blue/40 bg-brand-blue/10 px-4 text-sm font-bold text-brand-blue"
+            >
+              فتح رابط إعادة التعيين (وضع التطوير)
+            </a>
+          )}
           <Link
             href={done.href}
             className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-navy/90"
@@ -314,9 +393,25 @@ export function AuthForm({ mode }) {
             )}
           </Btn>
 
+          {httpMode && mode === "login" && (
+            <div className="mt-6 space-y-3">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase tracking-wider text-muted-foreground">
+                  <span className="bg-card px-2">أو استمر مع</span>
+                </div>
+              </div>
+              <GoogleLoginButton portal="patient" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+            </div>
+          )}
+
           {(mode === "signup" || mode === "reset") && (
             <p className="text-[11px] leading-5 text-muted-foreground">
-              استخدم بيانات وهمية فقط، مش كلمة سر بتستخدمها في حساباتك الحقيقية.
+              {httpMode
+                ? "كلمة المرور: ٨ أحرف على الأقل وتشمل حرفًا ورقمًا — لا تستخدم كلمة مرور حساباتك الحقيقية."
+                : "استخدم بيانات وهمية فقط، مش كلمة سر بتستخدمها في حساباتك الحقيقية."}
             </p>
           )}
 
@@ -326,6 +421,14 @@ export function AuthForm({ mode }) {
               <Link href="/signup" className="font-bold text-brand-blue">
                 اعمل حساب جديد
               </Link>
+              {httpMode && (
+                <>
+                  {" · "}
+                  <Link href="/role" className="font-bold text-brand-blue">
+                    اختر بوابتك
+                  </Link>
+                </>
+              )}
             </p>
           )}
 

@@ -43,6 +43,15 @@ let initializedUserId = null;
 function getSession() {
   if (typeof window === "undefined") return null;
   try {
+    // http mode: scope the local patient demo data by the REAL backend account
+    // (no patient business API exists yet — this is the documented fallback).
+    if (process.env.NEXT_PUBLIC_DATA_MODE === "http") {
+      const rawUser = localStorage.getItem("maros-auth-user");
+      if (!rawUser) return null;
+      const user = JSON.parse(rawUser);
+      if (!user?.email) return null;
+      return { email: user.email, name: user.name || user.fullName || user.email, role: user.role, phone: user.phone || "" };
+    }
     const raw = localStorage.getItem("maros-auth-v1");
     if (!raw) return null;
     const parsed = JSON.parse(raw);

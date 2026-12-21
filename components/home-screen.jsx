@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronLeft, Clock, Search, Truck } from "lucide-react";
 import { AddressPicker, Logo, MedicineThumb, Page } from "@/components/maros";
-import { PharmacyMap } from "@/components/PharmacyMap";
 import { categories, egp, getMedicine, getPharmacy, n, pharmacies } from "@/lib/data";
 import { statusLabel, useStore } from "@/lib/store";
+
+const LocationMap = dynamic(() => import("@/components/shared/LocationMap").then(m => ({ default: m.LocationMap })), { ssr: false, loading: () => <LocationMapSkeleton height="300px" /> });
+const LocationMapSkeleton = dynamic(() => import("@/components/shared/LocationMap").then(m => ({ default: m.LocationMapSkeleton })), { ssr: false });
 
 /** Home — ported from the reference template (src/routes/index.tsx). */
 export function HomeScreen() {
@@ -96,7 +99,13 @@ export function HomeScreen() {
        {/* Pharmacies */}
         <section>
           <SectionHead title="صيدليات بتوصّل لعنوانك" />
-          <PharmacyMap pharmacies={pharmacies} className="mb-3" height={220} />
+          <LocationMap
+            locations={pharmacies}
+            height="300px"
+            locationType="pharmacy"
+            interactive={true}
+            showUserLocation={false}
+          />
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             {pharmacies.map((p) => (
               <div key={p.id} className="surface p-4">

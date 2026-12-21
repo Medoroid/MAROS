@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
 import { MapPin, Navigation, Crosshair, Locate } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -59,11 +59,9 @@ function MapInteractions({
 }) {
   const mapRef = useRef(null);
 
-  useEffect(() => {
-    if (mapRef.current && userLocation) {
-      mapRef.current.setView([userLocation.lat, userLocation.lng], 13);
-    }
-  }, [userLocation]);
+  // NOTE: deliberately NO auto-centering effect here — the parent fits the
+  // view to (pharmacies ∪ user location). Two centering rules stacked on top
+  // of each other used to yank the view away from whoever was panning.
 
   const handleMapClick = useCallback((e) => {
     if (onMapClick) onMapClick(e.latlng);
@@ -100,14 +98,16 @@ function MapInteractions({
     );
   }, [setUserLocation]);
 
-  const mapEvents = useMapEvents({
+  // NOTE: useMapEvents registers the handlers as a side effect and returns
+  // the Leaflet map instance — rendering that object would throw
+  // "Objects are not valid as a React child" (React error #31).
+  useMapEvents({
     click: handleMapClick,
     zoomend: handleZoomChange,
   });
 
   return (
     <>
-      {mapEvents}
       <div className="absolute top-4 start-4 z-10 flex flex-col gap-2 rtl:start-auto rtl:end-4">
         <Button
           variant="outline"
@@ -146,20 +146,86 @@ export function PharmacyMap({
 }) {
   const [mapInstance, setMapInstance] = useState(null);
   const [mapReady, setMapReady] = useState(false);
+  const containerRef = useRef(null);
 
   const handleMapRef = useCallback((instance) => {
     if (instance) {
-      setMapInstance(instance.leafletElement);
+      // react-leaflet v5 passes the Leaflet Map instance directly to the ref;
+      // `.leafletElement` only existed in v2, so reading it here would store
+      // `undefined` and silently disable every mapInstance effect.
+      setMapInstance(instance);
       setMapReady(true);
     }
   }, []);
 
-  // Center map on user location when it changes
-  useEffect(() => {
-    if (mapInstance && userLocation) {
-      mapInstance.setView([userLocation.lat, userLocation.lng], zoom, { animate: true });
+  // ── View fitting ────────────────────────────────────────────────────────
+  // Without this the view stayed pinned to `center` @ `zoom` while the
+  // pharmacy list spanned the whole city: 50 markers in the DOM but only a
+  // handful inside the visible frame — the map looked empty.
+  const boundsData = useMemo(() => {
+    const pts = [];
+    for (const p of pharmacies) {
+      const la = p?.latitude ?? p?.lat;
+      const lo = p?.longitude ?? p?.lng;
+      if (Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) {
+        pts.push([la, lo]);
+      }
     }
-  }, [mapInstance, userLocation, zoom]);
+    if (showUserLocation && userLocation && Number.isFinite(userLocation.lat) && Number.isFinite(userLocation.lng)) {
+      pts.push([userLocation.lat, userLocation.lng]);
+    }
+    if (!pts.length) return null;
+    const lats = pts.map((p) => p[0]);
+    const lngs = pts.map((p) => p[1]);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    return {
+      // Identity of the DATA, not of the array, so re-renders never cancel a
+      // pan the user just did.
+      key: `${pharmacies.map((p) => String(p?.id ?? "")).join("|")}@${userLocation ? `${userLocation.lat},${userLocation.lng}` : ""}`,
+      bounds: [[minLat, minLng], [maxLat, maxLng]],
+      fallback: [(minLat + maxLat) / 2, (minLng + maxLng) / 2],
+    };
+  }, [pharmacies, userLocation, showUserLocation]);
+
+  const fittedRef = useRef(null);
+
+  const fitToData = useCallback(() => {
+    if (!mapInstance || !boundsData || fittedRef.current === boundsData.key) return;
+    const size = mapInstance.getSize();
+    if (size.x === 0 || size.y === 0) return; // hidden container — retry later
+    fittedRef.current = boundsData.key;
+    const latSpan = Math.abs(boundsData.bounds[1][0] - boundsData.bounds[0][0]);
+    const lngSpan = Math.abs(boundsData.bounds[1][1] - boundsData.bounds[0][1]);
+    if (latSpan === 0 && lngSpan === 0) {
+      mapInstance.setView(boundsData.fallback, zoom, { animate: false });
+    } else {
+      mapInstance.fitBounds(boundsData.bounds, { padding: [40, 40], maxZoom: 15, animate: false });
+    }
+  }, [mapInstance, boundsData, zoom]);
+
+  useEffect(() => {
+    fitToData();
+  }, [fitToData]);
+
+  // Keep the map in sync with its container. Leaflet measures the container
+  // once at creation, so a map mounted inside a hidden tab (or a tab that is
+  // revealed later) stays blank/unsized until invalidateSize() runs — the
+  // retry also gives fitToData a second chance at a container with real size.
+  useEffect(() => {
+    if (!mapInstance) return;
+    const handleResize = () => {
+      mapInstance.invalidateSize();
+      fitToData();
+    };
+    window.addEventListener("resize", handleResize);
+    const observer = new ResizeObserver(handleResize);
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer.disconnect();
+    };
+  }, [mapInstance, fitToData]);
 
   // Center map on selected pharmacy
   useEffect(() => {
@@ -174,13 +240,12 @@ export function PharmacyMap({
   const mapCenter = center || userLocation || { lat: 30.0444, lng: 31.2357 }; // Default to Cairo
 
   return (
-    <div className={cn("relative rounded-2xl overflow-hidden border border-border", className)} style={{ height, width }}>
+    <div ref={containerRef} className={cn("relative rounded-2xl overflow-hidden border border-border", className)} style={{ height, width }}>
       <MapContainer
         ref={handleMapRef}
         center={[mapCenter.lat, mapCenter.lng]}
         zoom={zoom}
         zoomControl={false}
-        attributionControl={false}
         scrollWheelZoom={interactive}
         dragging={interactive}
         touchZoom={interactive}
@@ -199,13 +264,10 @@ export function PharmacyMap({
 
         {/* User Location Marker */}
         {showUserLocation && userLocation && (
-          <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon} zIndexOffset={1000}>
+          <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon} zIndexOffset={1000} bubblingMouseEvents={false}>
             <Popup>
               <div className="text-center p-1">
                 <p className="font-medium text-navy">موقعك الحالي</p>
-                <p className="text-xs text-muted-foreground">
-                  دقة: ~{Math.round((navigator.geolocation?.getCurrentPosition?.()?.coords?.accuracy || 10))}م
-                </p>
               </div>
             </Popup>
           </Marker>
@@ -227,6 +289,9 @@ export function PharmacyMap({
               position={[pharmacy.lat, pharmacy.lng]}
               icon={isSelected ? selectedPharmacyIcon : pharmacyIcon}
               zIndexOffset={isSelected ? 500 : 100}
+              // Keep the marker's click from bubbling to the map, otherwise
+              // the map's closePopupOnClick closes the popup we just opened.
+              bubblingMouseEvents={false}
             >
               <Popup
                 className="pharmacy-popup"
@@ -335,8 +400,8 @@ export function PharmacyMap({
         </Button>
       </div>
 
-      {/* Legend */}
-      <div className="absolute bottom-4 end-4 z-10 rtl:end-auto rtl:start-4">
+      {/* Legend (raised so it never covers Leaflet's attribution control) */}
+      <div className="absolute bottom-8 end-4 z-10 rtl:end-auto rtl:start-4">
         <div className="bg-card/95 backdrop-blur-sm rounded-lg border border-border p-3 shadow-lg text-xs">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-4 h-4 rounded-full bg-teal flex items-center justify-center">

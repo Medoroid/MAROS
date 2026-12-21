@@ -276,14 +276,19 @@ export function RxBadge() {
 /* Content blocks                                                      */
 /* ------------------------------------------------------------------ */
 
-export function MedicineThumb({ id, className }) {
+export function MedicineThumb({ id, name, className }) {
+  // The demo catalogue in lib/data.js only covers a subset of the ids used by
+  // the mock search service (m1..m74). An unknown id must never take the whole
+  // page down — fall back to the caller's name, then to a neutral "Rx" tile.
   const m = getMedicine(id);
+  const source = m?.name || name || "";
+  const label = source.trim().slice(0, 2).toUpperCase() || "Rx";
   return (
     <div
       className={cn("grid size-14 shrink-0 place-items-center rounded-md border bg-soft-blue font-brand text-xs font-bold text-navy", className)}
       dir="ltr"
     >
-      {m.name.slice(0, 2).toUpperCase()}
+      {label}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { PatientGuard } from "@/components/patient/PatientGuard";
 import { AccountScreen } from "@/components/account-screen";
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function AccountPage() {
-  return <AccountScreen />;
+  return (
+    <PatientGuard>
+      <AccountScreen />
+    </PatientGuard>
+  );
 }

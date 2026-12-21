@@ -7,7 +7,9 @@ import { ArrowLeft, LoaderCircle, ShieldAlert, Store, Warehouse } from "lucide-r
 import { toast } from "sonner";
 import { DashboardLocaleProvider, LocaleToggle, useDashboardLocale } from "./locale";
 import { DashButton, DashField, DashInput, DashNotice } from "./ui";
-import { ROLE_DEMO_ACCOUNTS, getRoleSession, loginRole, safeRedirect } from "@/lib/auth/role-session";
+import { getDemoAccountsForMode, getRoleSession, loginRole, safeRedirect } from "@/lib/auth/role-session";
+import { friendlyAuthError, forgotPassword, isHttpMode, routeForRole } from "@/lib/auth/http-session";
+import { GoogleLoginButton } from "@/components/google-login-button";
 
 function RoleAuthScreenInner({
   scope,
@@ -25,12 +27,14 @@ function RoleAuthScreenInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { tr } = useDashboardLocale();
-  const accounts = ROLE_DEMO_ACCOUNTS[scope] ?? [];
+  const httpMode = isHttpMode();
+  const accounts = getDemoAccountsForMode(scope);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [devLink, setDevLink] = useState(null);
   const isForgot = mode === "forgot";
   const RoleIcon = scope === "warehouse" ? Warehouse : ShieldAlert;
 
@@ -44,15 +48,23 @@ function RoleAuthScreenInner({
     setBusy(true);
     try {
       if (isForgot) {
+        const result = await forgotPassword(String(email).trim().toLowerCase());
+        setDevLink(result?.devResetUrl || null);
         setSent(true);
         return;
       }
       const session = await loginRole(scope, email, password);
+      if (httpMode) {
+        // The backend decides the real role; route accordingly (admin cross-portal login).
+        toast.success(tr("تم تسجيل الدخول بنجاح.", "Signed in successfully."));
+        router.replace(routeForRole(session.backendRole || session.role));
+        return session;
+      }
       toast.success(tr("تم الدخول إلى الحساب التجريبي.", "Signed in to the demo account."));
       router.replace(safeRedirect(searchParams.get("redirect"), basePath));
       return session;
     } catch (err) {
-      setError(err?.message ?? tr("تعذّر إكمال الطلب.", "The request could not be completed."));
+      setError(httpMode ? friendlyAuthError(err) : (err?.message ?? tr("تعذّر إكمال الطلب.", "The request could not be completed.")));
     } finally {
       setBusy(false);
     }
@@ -79,18 +91,35 @@ function RoleAuthScreenInner({
           </h1>
           <p className="mt-1 text-xs leading-6 text-muted-foreground">
             {isForgot
-              ? tr("هذه شاشة عرض فقط؛ لا يوجد إرسال بريد في النسخة التجريبية.", "Display-only screen; no email is sent in the demo.")
-              : tr(subtitleAr, subtitleEn)}
+              ? httpMode
+                ? tr(
+                    "أدخل بريدك الإلكتروني وسنرسل رابطًا لإعادة تعيين كلمة المرور.",
+                    "Enter your email and we will send a password reset link.",
+                  )
+                : tr("هذه شاشة عرض فقط؛ لا يوجد إرسال بريد في النسخة التجريبية.", "Display-only screen; no email is sent in the demo.")
+              : httpMode
+                ? tr("سجّل الدخول بحسابك الحقيقي — يُحدد الدور من الخادم ويُوجَّه تلقائيًا.", "Sign in with your real account — the role is decided by the server.")
+                : tr(subtitleAr, subtitleEn)}
           </p>
 
           {sent ? (
             <div className="mt-6 space-y-4">
               <DashNotice tone="blue">
-                {tr(
-                  "لا يوجد إرسال بريد فعلي. هذه المحاكاة تؤكد وصول الطلب فقط، وكلمة المرور التجريبية الموثقة تبقى كما هي.",
-                  "No email is actually sent. This simulation only acknowledges the request; the documented demo password remains unchanged.",
-                )}
+                {httpMode
+                  ? tr(
+                      "تم استلام الطلب. إذا كان البريد مسجلاً لدينا فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور.",
+                      "Request received. If the email is registered you will receive a password reset link.",
+                    )
+                  : tr(
+                      "لا يوجد إرسال بريد فعلي. هذه المحاكاة تؤكد وصول الطلب فقط، وكلمة المرور التجريبية الموثقة تبقى كما هي.",
+                      "No email is actually sent. This simulation only acknowledges the request; the documented demo password remains unchanged.",
+                    )}
               </DashNotice>
+              {devLink && (
+                <a href={devLink} className="block rounded border border-brand-blue/40 bg-brand-blue/10 px-3 py-2 text-xs font-bold text-brand-blue">
+                  {tr("فتح رابط إعادة التعيين (وضع التطوير)", "Open reset link (dev mode)")}
+                </a>
+              )}
               <DashButton as="link" href={loginPath} className="w-full">
                 {tr("العودة إلى الدخول", "Back to sign in")}
               </DashButton>
@@ -165,8 +194,28 @@ function RoleAuthScreenInner({
                 </div>
               )}
               <DashButton type="submit" disabled={busy} className="h-11 w-full">
-                {busy ? <LoaderCircle className="size-4 animate-spin" /> : isForgot ? tr("متابعة (تجريبي)", "Continue (demo)") : tr("تسجيل الدخول", "Sign in")}
+                {busy ? (
+                  <LoaderCircle className="size-4 animate-spin" />
+                ) : isForgot ? (
+                  httpMode ? tr("متابعة", "Continue") : tr("متابعة (تجريبي)", "Continue (demo)")
+                ) : (
+                  tr("تسجيل الدخول", "Sign in")
+                )}
               </DashButton>
+
+              {isHttpMode() && !isForgot && (
+                <div className="mt-6 space-y-3">
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t border-border" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase tracking-wider text-muted-foreground">
+                      <span className="bg-card px-2">أو استمر مع</span>
+                    </div>
+                  </div>
+                  <GoogleLoginButton portal={scope === "admin" ? "admin" : scope} redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2 text-xs">
                 {isForgot ? (
                   <Link href={loginPath} className="flex items-center gap-1 font-semibold text-brand-blue">
@@ -175,6 +224,11 @@ function RoleAuthScreenInner({
                 ) : (
                   <Link href={forgotPath} className="font-semibold text-brand-blue">
                     {tr("نسيت كلمة المرور؟", "Forgot password?")}
+                  </Link>
+                )}
+                {!isForgot && httpMode && scope === "warehouse" && (
+                  <Link href={`${basePath}/register`} className="font-semibold text-brand-blue">
+                    {tr("إنشاء حساب مخزن", "Create warehouse account")}
                   </Link>
                 )}
                 <Link href="/" className="text-muted-foreground hover:text-navy">
@@ -187,14 +241,21 @@ function RoleAuthScreenInner({
           <div className="mt-8 space-y-2 border-t pt-5 text-[11px] text-muted-foreground">
             <p className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              {tr(
-                "بيانات الدخول تجريبية بالكامل ولا تمنح أي صلاحية إنتاجية. الجلسة معزولة داخل هذا النطاق فقط.",
-                "These credentials are demo-only and grant no production access. The session is isolated to this portal scope.",
-              )}
+              {httpMode
+                ? tr(
+                    "الدخول يتم عبر الباك إند الحقيقي، والصلاحيات تُمنح حسب دور الحساب المسجل في قاعدة البيانات.",
+                    "Sign-in goes through the real backend; permissions follow the account role stored in the database.",
+                  )
+                : tr(
+                    "بيانات الدخول تجريبية بالكامل ولا تمنح أي صلاحية إنتاجية. الجلسة معزولة داخل هذا النطاق فقط.",
+                    "These credentials are demo-only and grant no production access. The session is isolated to this portal scope.",
+                  )}
             </p>
-            <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
-              {accounts.map((a) => a.email).join(" / ")} · demo1234
-            </p>
+            {accounts.length > 0 && (
+              <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
+                {accounts.map((a) => a.email).join(" / ")} · demo1234
+              </p>
+            )}
           </div>
         </div>
       </div>

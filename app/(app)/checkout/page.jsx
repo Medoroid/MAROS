@@ -1,3 +1,4 @@
+import { PatientGuard } from "@/components/patient/PatientGuard";
 import { CheckoutScreen } from "@/components/checkout-screen";
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function CheckoutPage() {
-  return <CheckoutScreen />;
+  return (
+    <PatientGuard>
+      <CheckoutScreen />
+    </PatientGuard>
+  );
 }

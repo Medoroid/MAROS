@@ -12,9 +12,13 @@ import { Logo } from "@/components/maros";
 import { cn } from "@/lib/utils";
 import { mockAuthService } from "@/lib/auth/auth-service";
 import { mockPatientService } from "@/services/mock/patient.service";
+import { friendlyAuthError, isHttpMode, passwordPolicyOk, passwordStrength } from "@/lib/auth/http-session";
+
+const STRENGTH_LABELS = ["ضعيفة جدًا", "ضعيفة", "متوسطة", "جيدة", "قوية"];
 
 export default function RegisterForm() {
   const router = useRouter();
+  const httpMode = isHttpMode();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -35,7 +39,10 @@ export default function RegisterForm() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = "بريد إلكتروني غير صحيح";
     if (formData.phone && !/^01[0-9]{9}$/.test(formData.phone)) newErrors.phone = "رقم هاتف مصري غير صحيح";
     if (!formData.password) newErrors.password = "كلمة المرور مطلوبة";
-    else if (formData.password.length < 6) newErrors.password = "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
+    else if (httpMode ? !passwordPolicyOk(formData.password) : formData.password.length < 6)
+      newErrors.password = httpMode
+        ? "كلمة المرور: 8 أحرف على الأقل وتشمل حرفًا ورقمًا"
+        : "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
     if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "كلمتا المرور غير متطابقتين";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -58,12 +65,16 @@ export default function RegisterForm() {
       router.push("/patient/dashboard");
       router.refresh();
     } catch (error) {
-      toast.error(error.message);
-      setErrors({ form: error.message });
+      const message = httpMode ? friendlyAuthError(error) : error.message;
+      toast.error(message);
+      setErrors({ form: message });
     } finally {
       setLoading(false);
     }
   };
+
+  const strength = passwordStrength(formData.password);
+  const strengthColor = ["bg-destructive", "bg-destructive", "bg-warning", "bg-brand-blue", "bg-teal"][strength];
 
   return (
     <div className="space-y-6">
@@ -145,6 +156,23 @@ export default function RegisterForm() {
                 disabled={loading}
               />
             </div>
+
+            {formData.password && (
+              <div className="space-y-1" aria-live="polite">
+                <div className="flex gap-1" role="presentation">
+                  {[1, 2, 3, 4].map((step) => (
+                    <span
+                      key={step}
+                      className={cn("h-1.5 flex-1 rounded-full bg-muted", strength >= step && strengthColor)}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  قوة كلمة المرور: <span className="font-semibold">{STRENGTH_LABELS[strength]}</span>
+                  {httpMode && strength < 4 && " — 8 أحرف على الأقل مع حرف ورقم"}
+                </p>
+              </div>
+            )}
 
             <Input
               label="تأكيد كلمة المرور"

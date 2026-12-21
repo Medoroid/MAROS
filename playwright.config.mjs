@@ -28,7 +28,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run start -- -p 3210",
+    // NOTE: `npm run start -- -p 3210` forwards the args incorrectly here
+    // (npm drops `-p`, so Next treats `3210` as the project directory and
+    // exits). Calling the binary directly is the reliable form.
+    command: "npx next start -p 3210",
     url: "http://127.0.0.1:3210",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

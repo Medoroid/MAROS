@@ -14,6 +14,7 @@ import { Avatar } from "@/components/ui";
 import { Skeleton } from "@/components/ui";
 import { mockPatientService } from "@/services/mock/patient.service";
 import { mockAuthService } from "@/lib/auth/auth-service";
+import { ChangePasswordCard } from "@/components/change-password-card";
 import { cn } from "@/lib/utils";
 
 export default function SettingsClient() {
@@ -155,6 +156,7 @@ export default function SettingsClient() {
 
 function GeneralSettings({ profile }) {
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
@@ -197,6 +199,9 @@ function GeneralSettings({ profile }) {
         </Button>
       </CardContent>
     </Card>
+
+    <ChangePasswordCard />
+    </div>
   );
 }
 

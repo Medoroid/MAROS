@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 export interface UserLocation {
   lat: number;
@@ -39,32 +39,41 @@ export function useUserLocation(options: UseUserLocationOptions = {}): UseUserLo
     watchPosition = false,
   } = options;
 
+  // Start as null so the first client render matches the server-rendered HTML.
+  // The cached value is read after hydration (see effect below) to avoid a
+  // hydration mismatch for returning visitors.
   const [location, setLocation] = useState<UserLocation | null>(null);
   const [error, setError] = useState<GeolocationPositionError | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isSupported, setIsSupported] = useState(false);
-  const watchIdRef = useState<number | null>(null);
+  // Not rendered directly by any consumer, so a client-only value is safe here.
+  const [isSupported] = useState<boolean>(
+    () => typeof window !== "undefined" && "geolocation" in navigator
+  );
+  const watchIdRef = useRef<number | null>(null);
 
-  // Check if geolocation is supported
+  // Restore the cached location once, after hydration. Deferred via microtask
+  // so the effect body never triggers a synchronous state update
+  // (react-hooks/set-state-in-effect).
   useEffect(() => {
-    const supported = "geolocation" in navigator;
-    setIsSupported(supported);
-    
-    // Try to get cached location from localStorage
-    if (supported && typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
       try {
         const cached = localStorage.getItem("maros-user-location");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          // Only use if less than 30 minutes old
-          if (parsed.timestamp && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
-            setLocation(parsed);
-          }
+        if (!cached) return;
+        const parsed = JSON.parse(cached);
+        // Only use if less than 30 minutes old
+        if (parsed?.timestamp && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
+          setLocation(parsed as UserLocation);
         }
       } catch {
         // Ignore cache errors
       }
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const requestLocation = useCallback((): Promise<UserLocation | null> => {
@@ -124,11 +133,18 @@ export function useUserLocation(options: UseUserLocationOptions = {}): UseUserLo
     }
   }, []);
 
-  // Auto-request on mount if enabled
+  // Auto-request on mount if enabled.
+  // Deferred via microtask so the effect body itself never triggers a
+  // synchronous state update (react-hooks/set-state-in-effect).
   useEffect(() => {
-    if (autoRequest && isSupported) {
-      requestLocation();
-    }
+    if (!autoRequest || !isSupported) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void requestLocation();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [autoRequest, isSupported, requestLocation]);
 
   // Watch position if enabled

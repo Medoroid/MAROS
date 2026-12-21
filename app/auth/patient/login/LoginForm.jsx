@@ -12,6 +12,8 @@ import { Logo } from "@/components/maros";
 import { cn } from "@/lib/utils";
 import { mockAuthService } from "@/lib/auth/auth-service";
 import { mockPatientService } from "@/services/mock/patient.service";
+import { friendlyAuthError, isHttpMode, routeForRole } from "@/lib/auth/http-session";
+import { GoogleLoginButton } from "@/components/google-login-button";
 
 const DEMO_CREDS = {
   email: "patient@demo.maro",
@@ -23,6 +25,7 @@ export default function LoginForm() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("next") || searchParams.get("redirect");
   const redirect = redirectParam?.startsWith("/patient/") ? redirectParam : "/patient/dashboard";
+  const httpMode = isHttpMode();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,13 +58,26 @@ export default function LoginForm() {
     setLoading(true);
     try {
       const session = await mockAuthService.login("patient", email, password);
-      await mockPatientService.ensureProfileForSession(session);
+      if (session.role === "patient") {
+        // Seed/refresh the local patient profile for this account (patient
+        // business APIs do not exist yet — documented mock fallback).
+        await mockPatientService.ensureProfileForSession(session);
+      }
+      if (httpMode) {
+        // The backend decides the real role — an admin signing in here is
+        // routed to the Admin dashboard, not the patient portal.
+        toast.success("تم تسجيل الدخول بنجاح!");
+        router.push(session.role === "patient" ? redirect : routeForRole(session.role));
+        router.refresh();
+        return;
+      }
       toast.success("مرحباً بك في بوابة المريض!");
       router.push(redirect);
       router.refresh();
     } catch (error) {
-      toast.error(error.message);
-      setErrors({ form: error.message });
+      const message = httpMode ? friendlyAuthError(error) : error.message;
+      toast.error(message);
+      setErrors({ form: message });
     } finally {
       setLoading(false);
     }
@@ -156,6 +172,20 @@ export default function LoginForm() {
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               دخول البوابة
             </Button>
+
+            {isHttpMode() && (
+              <div className="mt-6 space-y-3">
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase tracking-wider text-muted-foreground">
+                    <span className="bg-card px-2">أو استمر مع</span>
+                  </div>
+                </div>
+                <GoogleLoginButton portal="patient" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="lg" />
+              </div>
+            )}
           </form>
 
           <div className="space-y-3 text-center pt-4 border-t border-border">

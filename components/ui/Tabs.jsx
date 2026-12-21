@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useState, useRef, useEffect } from "react";
+import React, { forwardRef, useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 export const Tabs = forwardRef(
@@ -14,15 +14,19 @@ export const Tabs = forwardRef(
       onValueChange?.(newValue);
     };
 
+    // Tabs must publish the context that TabsTrigger / TabsContent consume,
+    // otherwise every child that reads it throws at render time.
     return (
-      <div
-        ref={ref}
-        className={cn("w-full", className)}
-        data-orientation={orientation}
-        {...props}
-      >
-        {children}
-      </div>
+      <TabsContext.Provider value={{ activeValue, onChange: handleChange }}>
+        <div
+          ref={ref}
+          className={cn("w-full", className)}
+          data-orientation={orientation}
+          {...props}
+        >
+          {children}
+        </div>
+      </TabsContext.Provider>
     );
   }
 );
@@ -153,5 +157,3 @@ export function TabsRoot({ defaultValue, value, onValueChange, children, classNa
 }
 
 TabsRoot.displayName = "TabsRoot";
-
-import React from "react";

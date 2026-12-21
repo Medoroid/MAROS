@@ -324,7 +324,7 @@ function MedicineSearchResultCard({ result }) {
     <Card className="h-full transition-shadow hover:shadow-lg">
       <div className="p-4 space-y-3">
         <div className="flex items-start gap-3">
-          <MedicineThumb id={medicine.id} />
+          <MedicineThumb id={medicine.id} name={medicine.name} />
           <div className="flex-1 min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-semibold text-navy truncate">{medicine.nameAr}</h3>

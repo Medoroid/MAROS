@@ -1,3 +1,4 @@
+import { PatientGuard } from "@/components/patient/PatientGuard";
 import { FavoritesScreen } from "@/components/favorites-screen";
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function FavoritesPage() {
-  return <FavoritesScreen />;
+  return (
+    <PatientGuard>
+      <FavoritesScreen />
+    </PatientGuard>
+  );
 }

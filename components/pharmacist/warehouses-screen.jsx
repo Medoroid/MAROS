@@ -140,8 +140,8 @@ export function WarehousesScreen() {
                   })()}
                 </div>
               )}
-            </PhTabsContent>
-          </PhTabs>
+            </TabsContent>
+          </Tabs>
         </PhPanel>
       </div>
     </>

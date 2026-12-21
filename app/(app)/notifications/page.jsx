@@ -1,3 +1,4 @@
+import { PatientGuard } from "@/components/patient/PatientGuard";
 import { NotificationsScreen } from "@/components/notifications-screen";
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function NotificationsPage() {
-  return <NotificationsScreen />;
+  return (
+    <PatientGuard>
+      <NotificationsScreen />
+    </PatientGuard>
+  );
 }

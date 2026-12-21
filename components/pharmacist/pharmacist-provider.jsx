@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { getPharmacistService } from "@/lib/pharmacist/services/pharmacist-service";
+import { isHttpMode, routeForRole } from "@/lib/auth/http-session";
 
 const PharmacistContext = createContext(null);
 
@@ -9,6 +11,7 @@ const PharmacistContext = createContext(null);
  *  separate from the patient StoreProvider. */
 export function PharmacistProvider({ children }) {
   const service = getPharmacistService();
+  const router = useRouter();
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [cart, setCart] = useState({ warehouseId: null, rows: [], subtotal: 0, discountTotal: 0, total: 0 });
@@ -27,6 +30,12 @@ export function PharmacistProvider({ children }) {
     Promise.all([service.getSession(), service.getCart(), service.getNotifications()])
       .then(([s, c, n]) => {
         if (cancelled) return;
+        // Backend role decides: a signed-in user of another role is routed to
+        // their own portal instead of seeing pharmacist content.
+        if (s && isHttpMode() && s.role !== "pharmacist") {
+          router.replace(routeForRole(s.role));
+          return;
+        }
         setSession(s);
         setCart(c);
         setNotifications(n);
@@ -40,7 +49,7 @@ export function PharmacistProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [service]);
+  }, [service, router]);
 
   const login = useCallback(
     async (email, password) => {

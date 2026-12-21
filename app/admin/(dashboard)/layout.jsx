@@ -21,6 +21,7 @@ import { RoleUnauthorized } from "@/components/dashboard/role-unauthorized";
 import { DashSkeleton } from "@/components/dashboard/ui";
 import { AdminProvider, useAdmin } from "@/components/admin/admin-provider";
 import { ADMIN_ROLE_LABEL } from "@/lib/admin/permissions";
+import { isHttpMode } from "@/lib/auth/http-session";
 
 const NAV_SECTIONS = [
   {
@@ -82,10 +83,15 @@ function AdminChrome({ children }) {
           homePath="/"
         />
         <p className="mt-6 text-center text-[10px] text-muted-foreground">
-          {tr(
-            "حسابا العرض: admin@demo.maro و superadmin@demo.maro — كلمة المرور demo1234",
-            "Demo accounts: admin@demo.maro and superadmin@demo.maro — password demo1234",
-          )}
+          {isHttpMode()
+            ? tr(
+                "سجّل الدخول بحسابك الحقيقي — الدور والصلاحيات تأتي من الخادم.",
+                "Sign in with your real account — role and permissions come from the server.",
+              )
+            : tr(
+                "حسابا العرض: admin@demo.maro و superadmin@demo.maro — كلمة المرور demo1234",
+                "Demo accounts: admin@demo.maro and superadmin@demo.maro — password demo1234",
+              )}
         </p>
         <div className="mt-2 text-center">
           <Link href="/admin/login" className="text-xs font-bold text-brand-blue">

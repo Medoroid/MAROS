@@ -67,18 +67,13 @@ export default function PharmaciesClient() {
     }
   }, [query, cityFilter, userLocation]);
 
+  // Debounced reload: also re-runs automatically whenever `loadPharmacies`
+  // identity changes (query / city filter / user location), so a separate
+  // "reload on location change" effect would only duplicate the request.
   useEffect(() => {
-    let active = true;
-    loadPharmacies();
-    return () => { active = false; };
+    const timer = setTimeout(() => loadPharmacies(), 0);
+    return () => clearTimeout(timer);
   }, [loadPharmacies]);
-
-  // Reload when user location changes
-  useEffect(() => {
-    if (userLocation) {
-      loadPharmacies();
-    }
-  }, [userLocation, loadPharmacies]);
 
   const filtered = pharmacies.filter((pharmacy) => {
     if (openOnly && !pharmacy.isOpen) return false;

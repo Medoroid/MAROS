@@ -7,16 +7,21 @@ import { ArrowLeft, Building2, LoaderCircle, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { usePharmacist } from "./pharmacist-provider";
 import { PhButton, PhField, PhInput, PhNotice } from "./ui";
+import { friendlyAuthError, forgotPassword, isHttpMode, routeForRole } from "@/lib/auth/http-session";
+import { GoogleLoginButton } from "@/components/google-login-button";
 
-/** Demo-only pharmacist access. No real authentication, no session cookie. */
+const DEMO_PHARMACIST = { email: "pharmacist@demo.maro", password: "demo1234" };
+
 export function PharmacistAuthScreen({ mode = "login" }) {
   const router = useRouter();
   const { login } = usePharmacist();
+  const httpMode = isHttpMode();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [devLink, setDevLink] = useState(null);
   const isForgot = mode === "forgot";
 
   async function submit(event) {
@@ -25,14 +30,17 @@ export function PharmacistAuthScreen({ mode = "login" }) {
     setBusy(true);
     try {
       if (isForgot) {
+        const result = await forgotPassword(String(email).trim().toLowerCase());
+        setDevLink(result?.devResetUrl || null);
         setSent(true);
         return;
       }
-      await login(email, password);
-      toast.success("تم الدخول إلى الحساب التجريبي.");
-      router.push("/pharmacist/dashboard");
+      const session = await login(email, password);
+      toast.success(httpMode ? "تم تسجيل الدخول بنجاح." : "تم الدخول إلى الحساب التجريبي.");
+      // Route by the real backend role (admin cross-portal login supported).
+      router.push(httpMode ? routeForRole(session?.role || "pharmacist") : "/pharmacist/dashboard");
     } catch (err) {
-      setError(err?.message ?? "تعذّر إكمال الطلب.");
+      setError(httpMode ? friendlyAuthError(err) : (err?.message ?? "تعذّر إكمال الطلب."));
     } finally {
       setBusy(false);
     }
@@ -54,15 +62,26 @@ export function PharmacistAuthScreen({ mode = "login" }) {
           <h1 className="text-xl font-bold text-navy">{isForgot ? "استعادة كلمة المرور" : "دخول الصيدلي"}</h1>
           <p className="mt-1 text-xs leading-6 text-muted-foreground">
             {isForgot
-              ? "هذه شاشة عرض فقط؛ لا يتم إرسال أي بريد في النسخة التجريبية."
-              : "ادخل بحساب العرض التجريبي لمحاكاة مسار التوريد من الصيدلية إلى المخزن."}
+              ? httpMode
+                ? "أدخل بريدك الإلكتروني وسنرسل رابطًا لإعادة تعيين كلمة المرور."
+                : "هذه شاشة عرض فقط؛ لا يتم إرسال أي بريد في النسخة التجريبية."
+              : httpMode
+                ? "سجّل الدخول بحسابك الحقيقي — يُحدد الدور من الخادم ويُوجَّه تلقائيًا."
+                : "ادخل بحساب العرض التجريبي لمحاكاة مسار التوريد من الصيدلية إلى المخزن."}
           </p>
 
           {sent ? (
             <div className="mt-6 space-y-4">
               <PhNotice tone="blue">
-                لا يوجد إرسال بريد فعلي. نسخة التجربة تسمح بمتابعة شاشة إعادة التعيين دون خدمة بريد.
+                {httpMode
+                  ? "تم استلام الطلب. إذا كان البريد مسجلاً لدينا فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور."
+                  : "لا يوجد إرسال بريد فعلي. نسخة التجربة تسمح بمتابعة شاشة إعادة التعيين دون خدمة بريد."}
               </PhNotice>
+              {devLink && (
+                <a href={devLink} className="block rounded border border-brand-blue/40 bg-brand-blue/10 px-3 py-2 text-xs font-bold text-brand-blue">
+                  فتح رابط إعادة التعيين (وضع التطوير)
+                </a>
+              )}
               <PhButton as="link" href="/pharmacist/login" className="w-full">
                 العودة إلى الدخول
               </PhButton>
@@ -104,8 +123,9 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setEmail("demo@pharmacy.example");
-                    setPassword("demo1234");
+                    const creds = httpMode ? DEMO_PHARMACIST : { email: "demo@pharmacy.example", password: "demo1234" };
+                    setEmail(creds.email);
+                    setPassword(creds.password);
                     setError(null);
                   }}
                   className="text-xs font-bold text-brand-blue hover:underline"
@@ -114,8 +134,22 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                 </button>
               )}
               <PhButton type="submit" disabled={busy} className="h-11 w-full">
-                {busy ? <LoaderCircle className="size-4 animate-spin" /> : isForgot ? "متابعة (تجريبي)" : "تسجيل الدخول"}
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : isForgot ? "متابعة" : "تسجيل الدخول"}
               </PhButton>
+
+              {isHttpMode() && !isForgot && (
+                <div className="mt-6 space-y-3">
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t border-border" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase tracking-wider text-muted-foreground">
+                      <span className="bg-card px-2">أو استمر مع</span>
+                    </div>
+                  </div>
+                  <GoogleLoginButton portal="pharmacist" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+                </div>
+              )}
               <div className="flex items-center justify-between text-xs">
                 {isForgot ? (
                   <Link href="/pharmacist/login" className="flex items-center gap-1 font-semibold text-brand-blue">
@@ -124,6 +158,11 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                 ) : (
                   <Link href="/pharmacist/forgot-password" className="font-semibold text-brand-blue">
                     نسيت كلمة المرور؟
+                  </Link>
+                )}
+                {!isForgot && (
+                  <Link href="/pharmacist/register" className="font-semibold text-brand-blue">
+                    إنشاء حساب صيدلي
                   </Link>
                 )}
                 <Link href="/" className="text-muted-foreground hover:text-navy">
@@ -136,10 +175,12 @@ export function PharmacistAuthScreen({ mode = "login" }) {
           <div className="mt-8 space-y-2 border-t pt-5 text-[11px] text-muted-foreground">
             <p className="flex items-start gap-2">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              بيانات الدخول أدناه تجريبية بالكامل ولا تمنح أي صلاحية حقيقية.
+              {httpMode
+                ? "الدخول يتم عبر الباك إند الحقيقي، والصلاحيات تُمنح حسب دور الحساب المسجل في قاعدة البيانات."
+                : "بيانات الدخول أدناه تجريبية بالكامل ولا تمنح أي صلاحية حقيقية."}
             </p>
             <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
-              demo@pharmacy.example / demo1234
+              {(httpMode ? DEMO_PHARMACIST.email : "demo@pharmacy.example")} / demo1234
             </p>
           </div>
         </div>

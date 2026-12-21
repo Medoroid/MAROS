@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Playwright output: generated report/trace assets are not project source.
     "artifacts/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
