@@ -3,23 +3,15 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, Filter, X, ChevronDown, Pills, Factory, Tag } from "lucide-react";
+import { Search, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { Input } from "@/components/ui";
 import { Select } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge, StockBadge, CategoryBadge, RxBadge } from "@/components/ui";
 import { MedicineThumb } from "@/components/maros";
-import { EmptyState, Skeleton } from "@/components/ui";
-import { cn } from "@/lib/utils";
-import { n, egp } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
-import { medicines, categories, dosageForms, manufacturers, strengths } from "@/data/mock";
-
-const categoryOptions = categories.map((c) => ({ value: c.id, label: c.label }));
-const formOptions = dosageForms.map((f) => ({ value: f, label: f }));
-const manufacturerOptions = manufacturers.map((m) => ({ value: m, label: m }));
-const strengthOptions = strengths.map((s) => ({ value: s, label: s }));
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { n, egp, patientService } from "@/lib/services/patient";
 
 export default function PatientMedicineSearchClient() {
   const searchParams = useSearchParams();
@@ -34,6 +26,8 @@ export default function PatientMedicineSearchClient() {
   const [availability, setAvailability] = useState(searchParams.get("availability") || "");
   const [sort, setSort] = useState(searchParams.get("sort") || "relevance");
   const [results, setResults] = useState([]);
+  const [filterOptions, setFilterOptions] = useState({ categories: [], forms: [], manufacturers: [], strengths: [] });
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -55,20 +49,20 @@ export default function PatientMedicineSearchClient() {
         page: newPage,
         limit: 12,
       };
-      const response = await mockPatientService.searchMedicines(params);
+      const response = await patientService.searchMedicines(params);
       setResults(response.data);
       setTotalPages(response.meta.totalPages);
       setTotal(response.meta.total);
       setPage(newPage);
       if (query.trim()) {
-        await mockPatientService.addSearchHistory(
+        await patientService.addSearchHistory(
           query,
           { category: selectedCategory || undefined, form: selectedForm || undefined, manufacturer: selectedManufacturer || undefined },
           response.meta.total
         );
       }
     } catch (error) {
-      console.error("Search error:", error);
+      setLoadError(error.message || "تعذر تحميل نتائج البحث");
       setResults([]);
     } finally {
       setLoading(false);
@@ -78,7 +72,10 @@ export default function PatientMedicineSearchClient() {
   useEffect(() => {
     // Defer the search so the initial synchronous state updates happen outside
     // the effect pass and don't trigger cascading renders.
-    const timer = setTimeout(() => search(1), 0);
+    const timer = setTimeout(() => {
+      search(1);
+      patientService.getMedicineFilterOptions().then(setFilterOptions).catch(() => {});
+    }, 0);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -149,21 +146,21 @@ export default function PatientMedicineSearchClient() {
                 value={selectedCategory}
                 onValueChange={setSelectedCategory}
                 placeholder="الفئة الدوائية"
-                options={[{ value: "", label: "جميع الفئات" }, ...categoryOptions]}
+                options={[{ value: "", label: "جميع الفئات" }, ...filterOptions.categories]}
                 className="w-full sm:w-[200px]"
               />
               <Select
                 value={selectedForm}
                 onValueChange={setSelectedForm}
                 placeholder="الشكل الدوائي"
-                options={[{ value: "", label: "جميع الأشكال" }, ...formOptions]}
+                options={[{ value: "", label: "جميع الأشكال" }, ...filterOptions.forms.map((f) => ({ value: f, label: f }))]}
                 className="w-full sm:w-[180px]"
               />
               <Select
                 value={selectedManufacturer}
                 onValueChange={setSelectedManufacturer}
                 placeholder="الشركة المصنعة"
-                options={[{ value: "", label: "جميع الشركات" }, ...manufacturerOptions.slice(0, 20)]}
+                options={[{ value: "", label: "جميع الشركات" }, ...filterOptions.manufacturers.slice(0, 20).map((m) => ({ value: m, label: m }))]}
                 className="w-full sm:w-[200px]"
               />
               <div className="flex gap-2 w-full sm:w-[200px]">
@@ -237,7 +234,7 @@ export default function PatientMedicineSearchClient() {
           <div className="flex flex-wrap gap-1.5">
             {selectedCategory && (
               <Badge variant="outline" size="sm" onClick={() => { setSelectedCategory(""); search(1); }}>
-                الفئة: {categories.find(c => c.id === selectedCategory)?.label} <X className="size-3 ms-1" />
+                الفئة: {filterOptions.categories.find(c => c.value === selectedCategory)?.label} <X className="size-3 ms-1" />
               </Badge>
             )}
             {selectedForm && (
@@ -261,11 +258,9 @@ export default function PatientMedicineSearchClient() {
 
       {/* Results Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {[...Array(8)].map((_, i) => (
-            <MedicineCardSkeleton key={i} />
-          ))}
-        </div>
+        <LoadingState message="جاري البحث في الأدوية..." />
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => search(1)} />
       ) : results.length === 0 ? (
         <EmptyState
           illustration="search"
@@ -383,25 +378,3 @@ function MedicineSearchResultCard({ result }) {
   );
 }
 
-function MedicineCardSkeleton() {
-  return (
-    <Card className="p-4 space-y-3 animate-pulse">
-      <div className="flex items-start gap-3">
-        <Skeleton className="size-14 rounded-md" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-3 w-1/3" />
-          <Skeleton className="h-5 w-24 rounded" />
-        </div>
-      </div>
-      <div className="space-y-2 border-t border-border pt-3">
-        <Skeleton className="h-6 w-24" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-10 w-full rounded-lg" />
-      </div>
-    </Card>
-  );
-}

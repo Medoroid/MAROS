@@ -7,6 +7,7 @@ import { usePharmacist } from "./pharmacist-provider";
 import { useAsyncData } from "@/lib/pharmacist/hooks/use-async-data";
 import { validateProfile } from "@/lib/pharmacist/utils/validation";
 import { PhBadge, PhButton, PhEmpty, PhField, PhInput, PhNotice, PhPageHead, PhPanel, PhRowsSkeleton } from "./ui";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 export function ProfileScreen() {
   const { service, resetDemo, session } = usePharmacist();
@@ -104,21 +105,23 @@ export function ProfileScreen() {
         </div>
       )}
 
-      <PhPanel title="إعادة ضبط العرض التجريبي" className="mt-5">
-        <div className="space-y-3 p-4">
-          <p className="text-xs leading-6 text-muted-foreground">
-            يعيد هذا الإجراء بيانات الصيدلي إلى حالتها الأصلية: الطلبات الاثنا عشر، العروض، والإشعارات، ويحذف التعديلات المحلية. لا يمس بيانات واجهة المريض.
-          </p>
-          {confirmReset ? (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="تأكيد إعادة الضبط">
-              <PhButton variant="danger" size="sm" onClick={async () => { await resetDemo(); setConfirmReset(false); reload(); toast.success("أُعيدت بيانات العرض التجريبي."); }}>تأكيد الإعادة</PhButton>
-              <PhButton variant="outline" size="sm" onClick={() => setConfirmReset(false)}>إلغاء</PhButton>
-            </div>
-          ) : (
-            <PhButton variant="outline" size="sm" onClick={() => setConfirmReset(true)}><RotateCcw className="size-3.5" /> إعادة الضبط</PhButton>
-          )}
-        </div>
-      </PhPanel>
+      {isDemoEnabled() && (
+        <PhPanel title="إعادة ضبط العرض التجريبي" className="mt-5">
+          <div className="space-y-3 p-4">
+            <p className="text-xs leading-6 text-muted-foreground">
+              يعيد هذا الإجراء بيانات الصيدلي إلى حالتها الأصلية: الطلبات الاثنا عشر، العروض، والإشعارات، ويحذف التعديلات المحلية. لا يمس بيانات واجهة المريض.
+            </p>
+            {confirmReset ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="تأكيد إعادة الضبط">
+                <PhButton variant="danger" size="sm" onClick={async () => { await resetDemo(); setConfirmReset(false); reload(); toast.success("أُعيدت بيانات العرض التجريبي."); }}>تأكيد الإعادة</PhButton>
+                <PhButton variant="outline" size="sm" onClick={() => setConfirmReset(false)}>إلغاء</PhButton>
+              </div>
+            ) : (
+              <PhButton variant="outline" size="sm" onClick={() => setConfirmReset(true)}><RotateCcw className="size-3.5" /> إعادة الضبط</PhButton>
+            )}
+          </div>
+        </PhPanel>
+      )}
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { n, nDecimal } from "@/lib/services/patient";
 
 /**
  * Pharmacy Rating Summary
@@ -18,14 +19,14 @@ export function PharmacyRatingSummary({ rating, reviewCount, reviews }) {
     <section className="space-y-5">
       <div className="flex items-center gap-4 flex-wrap">
         <div className="text-center">
-          <div className="text-3xl font-bold text-navy">{avg.toFixed(1)}</div>
+          <div className="text-3xl font-bold text-navy">{nDecimal(avg)}</div>
           <div className="flex items-center gap-1 text-warning">
             {[1, 2, 3, 4, 5].map((i) => (
               <Star key={i} className={cn("size-4", i <= Math.round(avg) ? "fill-current" : "")} />
             ))}
           </div>
           <div className="text-xs text-muted-foreground mt-1">
-            {total} تقييم
+            {n(total)} تقييم
           </div>
         </div>
         <div className="flex-1 min-w-0">
@@ -54,7 +55,7 @@ function RatingRow({ star, count, percentage }) {
         <div className="h-full bg-teal rounded-full" style={{ width: `${percentage}%` }} />
       </div>
       <div className="w-10 text-right text-xs font-medium text-navy">
-        {n(count)} ({percentage.toFixed(0)}%)
+        {n(count)} ({n(Math.round(percentage))}%)
       </div>
     </div>
   );
@@ -68,6 +69,3 @@ function calculateDistribution(reviews, total) {
   return dist;
 }
 
-function n(v) {
-  return new Intl.NumberFormat("ar-EG").format(v);
-}

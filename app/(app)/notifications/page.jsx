@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { NotificationsScreen } from "@/components/notifications-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "الإشعارات — MAROS",
-  description: "تحديثات طلباتك وحالة التوصيل.",
-};
-
+/** Notifications page — redirects to patient notifications. */
 export default function NotificationsPage() {
-  return (
-    <PatientGuard>
-      <NotificationsScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/notifications");
 }

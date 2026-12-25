@@ -4,40 +4,40 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, FileImage, Upload } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
-import { Badge, EmptyState, Skeleton } from "@/components/ui";
-import { n } from "@/lib/data";
+import { Badge, EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { n, patientService } from "@/lib/services/patient";
 import { statusMeta } from "@/lib/patient-orders/status";
-import { mockPatientService } from "@/services/mock/patient.service";
 
 export default function PrescriptionsClient() {
   const router = useRouter();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
+  const loadPrescriptions = () => {
     let active = true;
-    mockPatientService
+    patientService
       .getOrders({ limit: 100 })
       .then((result) => active && setOrders(result.data.filter((order) => order.requiresPrescription || order.rxUploaded)))
-      .catch(() => active && toast.error("تعذر تحميل الوصفات"))
+      .catch((error) => active && setLoadError(error.message || "تعذر تحميل الوصفات"))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  };
 
-  if (loading) {
-    return <div className="space-y-4"><Skeleton className="h-9 w-48" />{[0, 1].map((item) => <Skeleton key={item} className="h-32" />)}</div>;
-  }
+  useEffect(() => loadPrescriptions(), []);
+
+  if (loading) return <LoadingState message="جاري تحميل الوصفات الطبية..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={() => { setLoading(true); setLoadError(""); loadPrescriptions(); }} />;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-navy">الوصفات الطبية</h1>
-        <p className="mt-1 text-sm text-muted-foreground">الوصفات المرتبطة بطلباتك التجريبية وحالة مراجعتها. لا يتم رفع أي ملف إلى خادم.</p>
+        <p className="mt-1 text-sm text-muted-foreground">الوصفات المرتبطة بطلباتك وحالة مراجعتها من الصيدلية.</p>
       </div>
 
       {orders.length === 0 ? (

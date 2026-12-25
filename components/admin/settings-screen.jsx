@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAsyncData } from "@/lib/pharmacist/hooks/use-async-data";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 import { formatDate } from "@/lib/pharmacist/utils/pricing";
 import { hasPermission, PERMISSIONS, ADMIN_ROLE_LABEL } from "@/lib/admin/permissions";
 import { useAdmin } from "./admin-provider";
@@ -284,23 +285,25 @@ export function AdminSettingsScreen() {
               </div>
             </DashPanel>
 
-            <DashPanel title={tr("أدوات العرض", "Demo tools")}>
-              <div className="space-y-3 p-4">
-                <p className="text-[10px] leading-5 text-muted-foreground">
-                  {tr(
-                    "الاستعادة تعيد بيانات الإدارة التجريبية فقط. لا تمس جلسات البوابات ولا مستودعي الطلبات.",
-                    "Reset restores only demo admin data. It does not touch portal sessions or either order repository.",
+            {isDemoEnabled() && (
+              <DashPanel title={tr("أدوات العرض", "Demo tools")}>
+                <div className="space-y-3 p-4">
+                  <p className="text-[10px] leading-5 text-muted-foreground">
+                    {tr(
+                      "الاستعادة تعيد بيانات الإدارة التجريبية فقط. لا تمس جلسات البوابات ولا مستودعي الطلبات.",
+                      "Reset restores only demo admin data. It does not touch portal sessions or either order repository.",
+                    )}
+                  </p>
+                  {canManage ? (
+                    <DashButton type="button" variant="outline" className="w-full" onClick={() => setResetOpen(true)}>
+                      <RotateCcw className="size-3.5" /> {tr("استعادة بيانات الإدارة", "Reset admin demo data")}
+                    </DashButton>
+                  ) : (
+                    <p className="rounded border bg-muted/30 px-3 py-2 text-[10px] text-muted-foreground">{tr("الاستعادة متاحة لمدير المنصة الأعلى فقط.", "Reset is Super Admin only.")}</p>
                   )}
-                </p>
-                {canManage ? (
-                  <DashButton type="button" variant="outline" className="w-full" onClick={() => setResetOpen(true)}>
-                    <RotateCcw className="size-3.5" /> {tr("استعادة بيانات الإدارة", "Reset admin demo data")}
-                  </DashButton>
-                ) : (
-                  <p className="rounded border bg-muted/30 px-3 py-2 text-[10px] text-muted-foreground">{tr("الاستعادة متاحة لمدير المنصة الأعلى فقط.", "Reset is Super Admin only.")}</p>
-                )}
-              </div>
-            </DashPanel>
+                </div>
+              </DashPanel>
+            )}
 
             <DashPanel title={tr("حدود النسخة", "Version limits")}>
               <ul className="space-y-2 p-4 text-[10px] leading-5 text-muted-foreground">
@@ -320,7 +323,7 @@ export function AdminSettingsScreen() {
         )}
       </p>
 
-      {resetOpen && (
+      {isDemoEnabled() && resetOpen && (
         <ResetDialog
           busy={resetBusy}
           onCancel={() => setResetOpen(false)}

@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { CartScreen } from "@/components/cart-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "السلة — MAROS",
-  description: "راجع الأدوية والكميات ورسوم التوصيل قبل إتمام الطلب.",
-};
-
+/** Cart page — redirects to patient cart. */
 export default function CartPage() {
-  return (
-    <PatientGuard>
-      <CartScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/cart");
 }

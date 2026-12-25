@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { AccountScreen } from "@/components/account-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "حسابي — MAROS",
-  description: "عناوينك، طلباتك، المفضلة، والإشعارات في مكان واحد.",
-};
-
+/** Account page — redirects to patient profile. */
 export default function AccountPage() {
-  return (
-    <PatientGuard>
-      <AccountScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/profile");
 }

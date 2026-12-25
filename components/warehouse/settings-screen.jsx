@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAsyncData } from "@/lib/pharmacist/hooks/use-async-data";
 import { useWarehouse } from "./warehouse-provider";
 import { useDashboardLocale } from "@/components/dashboard/locale";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 import {
   DashButton,
   DashCheckbox,
@@ -48,6 +49,7 @@ export function WarehouseSettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  const demoEnabled = isDemoEnabled();
 
   useEffect(() => {
     if (!data) return undefined;
@@ -154,13 +156,15 @@ export function WarehouseSettingsScreen() {
 
           <DashPanel title={tr("كلمة المرور", "Password")}>
             <div className="space-y-3 p-4">
-              <DashNotice tone="warning">
-                <ShieldOff className="mt-0.5 size-4 shrink-0" />
-                {tr(
-                  "تغيير كلمة المرور غير مفعّل في النسخة التجريبية لأن المصادقة محلية وليست إنتاجية. الحساب الموثق يستخدم demo1234 فقط.",
-                  "Password changes are disabled in the demo because authentication is local and non-production. The documented demo password remains demo1234.",
-                )}
-              </DashNotice>
+              {demoEnabled && (
+                <DashNotice tone="warning">
+                  <ShieldOff className="mt-0.5 size-4 shrink-0" />
+                  {tr(
+                    "تغيير كلمة المرور غير مفعّل في النسخة التجريبية لأن المصادقة محلية وليست إنتاجية. الحساب الموثق يستخدم demo1234 فقط.",
+                    "Password changes are disabled in the demo because authentication is local and non-production. The documented demo password remains demo1234.",
+                  )}
+                </DashNotice>
+              )}
               <p className="text-[11px] leading-5 text-muted-foreground">
                 {tr(
                   "عند ربط البوابة بخدمة مصادقة حقيقية، سيُستبدل هذا الجزء بنموذج تغيير كلمة مرور مع تحقق من الجلسة الحالية.",
@@ -170,22 +174,24 @@ export function WarehouseSettingsScreen() {
             </div>
           </DashPanel>
 
-          <DashPanel title={tr("منطقة الخطر", "Danger zone")}>
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <p className="text-xs font-bold text-navy">{tr("إعادة تعيين بيانات المخزن", "Reset warehouse data")}</p>
-                <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted-foreground">
-                  {tr(
-                    "يعيد الكتالوج والمخزون والعروض والإعدادات والملف إلى الحالة التجريبية. لا يحذف طلبات الصيدليات ولا يغيّر مسارها.",
-                    "Restores catalogue, inventory, offers, settings, and profile to demo seed values. It does not delete pharmacy orders or change their flow.",
-                  )}
-                </p>
+          {demoEnabled && (
+            <DashPanel title={tr("منطقة الخطر", "Danger zone")}>
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <p className="text-xs font-bold text-navy">{tr("إعادة تعيين بيانات المخزن", "Reset warehouse data")}</p>
+                  <p className="mt-1 max-w-xl text-[11px] leading-5 text-muted-foreground">
+                    {tr(
+                      "يعيد الكتالوج والمخزون والعروض والإعدادات والملف إلى الحالة التجريبية. لا يحذف طلبات الصيدليات ولا يغيّر مسارها.",
+                      "Restores catalogue, inventory, offers, settings, and profile to demo seed values. It does not delete pharmacy orders or change their flow.",
+                    )}
+                  </p>
+                </div>
+                <DashButton type="button" variant="outline" onClick={() => setResetOpen(true)}>
+                  <RotateCcw className="size-4" /> {tr("إعادة التعيين", "Reset demo")}
+                </DashButton>
               </div>
-              <DashButton type="button" variant="outline" onClick={() => setResetOpen(true)}>
-                <RotateCcw className="size-4" /> {tr("إعادة التعيين", "Reset demo")}
-              </DashButton>
-            </div>
-          </DashPanel>
+            </DashPanel>
+          )}
         </div>
 
         <aside className="min-w-0 space-y-5">
@@ -206,7 +212,7 @@ export function WarehouseSettingsScreen() {
         </aside>
       </form>
 
-      {resetOpen && <ResetDialog busy={resetBusy} onClose={() => setResetOpen(false)} onConfirm={reset} />}
+      {demoEnabled && resetOpen && <ResetDialog busy={resetBusy} onClose={() => setResetOpen(false)} onConfirm={reset} />}
     </>
   );
 }

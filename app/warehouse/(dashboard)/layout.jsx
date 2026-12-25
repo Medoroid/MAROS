@@ -7,6 +7,7 @@ import { DashboardLocaleProvider, useDashboardLocale } from "@/components/dashbo
 import { RoleUnauthorized } from "@/components/dashboard/role-unauthorized";
 import { DashSkeleton } from "@/components/dashboard/ui";
 import { WarehouseProvider, useWarehouse } from "@/components/warehouse/warehouse-provider";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 const NAV_SECTIONS = [
   {
@@ -63,9 +64,11 @@ function WarehouseChrome({ children }) {
           loginPath="/warehouse/login"
           homePath="/"
         />
-        <p className="mt-6 text-center text-[10px] text-muted-foreground">
-          {tr("حساب العرض: warehouse@demo.maro — كلمة المرور demo1234", "Demo account: warehouse@demo.maro — password demo1234")}
-        </p>
+        {isDemoEnabled() && (
+          <p className="mt-6 text-center text-[10px] text-muted-foreground">
+            {tr("حساب العرض: warehouse@demo.maro — كلمة المرور demo1234", "Demo account: warehouse@demo.maro — password demo1234")}
+          </p>
+        )}
         <div className="mt-2 text-center">
           <Link href="/warehouse/login" className="text-xs font-bold text-brand-blue">{tr("فتح شاشة الدخول", "Open sign-in")}</Link>
         </div>

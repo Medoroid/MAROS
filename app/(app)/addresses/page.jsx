@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { AddressesScreen } from "@/components/addresses-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "عناوين التوصيل — MAROS",
-  description: "اختار عنوان التوصيل أو ضيف عنوان جديد.",
-};
-
+/** Addresses page — redirects to patient addresses. */
 export default function AddressesPage() {
-  return (
-    <PatientGuard>
-      <AddressesScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/addresses");
 }

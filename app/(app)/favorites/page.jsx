@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { FavoritesScreen } from "@/components/favorites-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "المفضلة — MAROS",
-  description: "الأدوية اللي حفظتها عشان توصلها بسرعة.",
-};
-
+/** Favorites page — redirects to patient saved medicines. */
 export default function FavoritesPage() {
-  return (
-    <PatientGuard>
-      <FavoritesScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/saved-medicines");
 }

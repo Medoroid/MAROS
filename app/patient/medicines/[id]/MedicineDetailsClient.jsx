@@ -3,17 +3,15 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, Share2, MapPin, Truck, Pill, Factory, Tag, AlertCircle, CheckCircle, ChevronLeft, ChevronRight, Clock, Phone } from "lucide-react";
+import { Heart, Share2, MapPin, Truck, Pill, Factory, Tag, ChevronLeft, ChevronRight, Clock, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge, StockBadge, RxBadge, CategoryBadge } from "@/components/ui";
 import { MedicineThumb } from "@/components/maros";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { n, egp } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
-import { getMedicine, getPharmacy, getPharmacyOffersForMedicine, pharmacies } from "@/data/mock";
+import { n, egp, patientService } from "@/lib/services/patient";
 
 export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   const params = useParams();
@@ -23,13 +21,14 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   const [medicine, setMedicine] = useState(null);
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
   const loadMedicineDetails = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await mockPatientService.getMedicineDetails(medicineId);
+      const result = await patientService.getMedicineDetails(medicineId);
       if (!result) {
         router.push("/patient/medicines");
         return;
@@ -37,8 +36,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
       setMedicine(result.medicine);
       setOffers(result.offers || []);
     } catch (error) {
-      console.error("Error loading medicine:", error);
-      router.push("/patient/medicines");
+      setLoadError(error.message || "تعذر تحميل تفاصيل الدواء");
     } finally {
       setLoading(false);
     }
@@ -46,7 +44,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
 
   const checkSavedStatus = useCallback(async () => {
     try {
-      const saved = await mockPatientService.getSavedMedicines();
+      const saved = await patientService.getSavedMedicines();
       setIsSaved(saved.some(s => s.medicineId === medicineId));
     } catch (error) {
       console.error("Error checking saved status:", error);
@@ -64,10 +62,10 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   const toggleSave = async () => {
     try {
       if (isSaved) {
-        await mockPatientService.unsaveMedicine(medicineId);
+        await patientService.unsaveMedicine(medicineId);
         toast.success("تم إزالة الدواء من المحفوظات");
       } else {
-        await mockPatientService.saveMedicine(medicineId);
+        await patientService.saveMedicine(medicineId);
         toast.success("تم حفظ الدواء");
       }
       setIsSaved(!isSaved);
@@ -78,7 +76,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
 
   const addOfferToCart = async (offerId) => {
     try {
-      await mockPatientService.addToCart(offerId, 1);
+      await patientService.addToCart(offerId, 1);
       toast.success("تمت إضافة الدواء إلى السلة");
       router.push("/patient/cart");
     } catch (error) {
@@ -101,7 +99,11 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   };
 
   if (loading) {
-    return <MedicineDetailsSkeleton />;
+    return <LoadingState message="جاري تحميل تفاصيل الدواء..." />;
+  }
+
+  if (loadError) {
+    return <ErrorState message={loadError} onRetry={loadMedicineDetails} />;
   }
 
   if (!medicine) {
@@ -309,11 +311,11 @@ function PharmacyOfferRow({ offer, rank, medicine }) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1"><MapPin className="size-3" />{offer.pharmacy?.area}</span>
-            <span className="flex items-center gap-1"><MapPin className="size-3" />{offer.pharmacy?.distanceKm} كم</span>
-            <span className="flex items-center gap-1"><Truck className="size-3" />توصيل: {offer.pharmacy?.deliveryFee} ج.م</span>
-            <span className="flex items-center gap-1"><Clock className="size-3" />{offer.pharmacy?.etaMin[0]}-{offer.pharmacy?.etaMin[1]} دقيقة</span>
-            <span className="flex items-center gap-1"><Pill className="size-3" />{offer.pharmacy?.workingHours}</span>
+            {offer.pharmacy?.area && <span className="flex items-center gap-1"><MapPin className="size-3" />{offer.pharmacy.area}</span>}
+            {offer.pharmacy?.distanceKm !== undefined && <span className="flex items-center gap-1"><MapPin className="size-3" />{n(offer.pharmacy.distanceKm)} كم</span>}
+            {offer.pharmacy?.deliveryFee !== undefined && <span className="flex items-center gap-1"><Truck className="size-3" />توصيل: {egp(offer.pharmacy.deliveryFee)}</span>}
+            {offer.pharmacy?.etaMin && <span className="flex items-center gap-1"><Clock className="size-3" />{n(offer.pharmacy.etaMin[0])}-{n(offer.pharmacy.etaMin[1])} دقيقة</span>}
+            {offer.pharmacy?.workingHours && <span className="flex items-center gap-1"><Pill className="size-3" />{offer.pharmacy.workingHours}</span>}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.open("/patient/pharmacies/" + offer.pharmacyId, "_blank"); }}>
@@ -366,31 +368,3 @@ function InfoRow({ label, value }) {
   );
 }
 
-function MedicineDetailsSkeleton() {
-  return (
-    <div className="space-y-6 animate-pulse">
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row gap-6">
-            <Skeleton className="w-full md:w-64 aspect-square rounded-xl" />
-            <div className="flex-1 space-y-4">
-              <Skeleton className="h-8 w-3/4" />
-              <Skeleton className="h-6 w-1/2" />
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      <div className="space-y-3">
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-      </div>
-    </div>
-  );
-}

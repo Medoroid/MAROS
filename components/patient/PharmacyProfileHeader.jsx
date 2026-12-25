@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Badge, StockBadge, RxBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { egp } from "@/lib/data";
+import { egp, n, nDecimal } from "@/lib/services/patient";
 
 /**
  * Pharmacy Profile Header
@@ -33,11 +33,14 @@ export function PharmacyProfileHeader({
   onOpenDirections,
   onRefresh,
   loading,
+  showFavorite = true,
 }) {
   const openDirections = () => {
-    if (!pharmacy?.latitude || !pharmacy?.longitude) return;
+    const lat = pharmacy?.lat ?? pharmacy?.latitude;
+    const lng = pharmacy?.lng ?? pharmacy?.longitude;
+    if (!lat || !lng) return;
     window.open(
-      `https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`,
+      `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
       "_blank",
       "noopener,noreferrer"
     );
@@ -69,15 +72,17 @@ export function PharmacyProfileHeader({
             <Share2 className="size-4" />
             مشاركة
           </Button>
-          <Button
-            variant={isFavorite ? "destructive" : "outline"}
-            onClick={onToggleFavorite}
-            className="gap-2"
-            disabled={loading}
-          >
-            {isFavorite ? <Heart className="size-4 fill-current" /> : <Heart className="size-4" />}
-            {isFavorite ? "محفوظة" : "حفظ"}
-          </Button>
+          {showFavorite && (
+            <Button
+              variant={isFavorite ? "destructive" : "outline"}
+              onClick={onToggleFavorite}
+              className="gap-2"
+              disabled={loading}
+            >
+              {isFavorite ? <Heart className="size-4 fill-current" /> : <Heart className="size-4" />}
+              {isFavorite ? "محفوظة" : "حفظ"}
+            </Button>
+          )}
           <Button variant="outline" onClick={openDirections} className="gap-2">
             <Navigation className="size-4" />
             الاتجاهات
@@ -104,13 +109,13 @@ export function PharmacyProfileHeader({
         </Badge>
         <span className="flex items-center gap-1 text-sm text-muted-foreground">
           <Star className="size-3 text-warning" />
-          {rating.toFixed(1)}
+          {nDecimal(rating)}
         </span>
         <span className="flex items-center gap-1 text-sm text-muted-foreground">
           <svg className="size-3 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.357-1.333m0 0a3 3 0 011.333-5c0-2.283-.74-4.027-1.333-5.333m0 0a3 3 0 00-1.333-5.333c0-2.283-.74-4.027-1.333-5.333m0 0a3 3 0 01-1.333-5c0-2.283-.74-4.027-1.333-5.333m0 0A3 3 0 0117 20v2" />
           </svg>
-          {reviewCount} تقييم
+          {n(reviewCount)} تقييم
         </span>
         {isVerified && (
           <Badge variant="teal" size="sm">
@@ -135,13 +140,13 @@ export function PharmacyProfileHeader({
         <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
           <Truck className="size-4 text-teal" />
           <span className="font-medium text-navy">
-            {pharmacy?.deliveryFee ? `${pharmacy.deliveryFee} ج.م` : "—"}
+            {pharmacy?.deliveryFee ? egp(pharmacy.deliveryFee) : "—"}
           </span>
         </div>
         <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
           <Clock className="size-4 text-teal" />
           <span className="font-medium text-navy">
-            {pharmacy?.etaMin ? `${pharmacy.etaMin[0]}-${pharmacy.etaMin[1]} د` : "—"}
+            {pharmacy?.etaMin ? `${n(pharmacy.etaMin[0])}-${n(pharmacy.etaMin[1])} د` : "—"}
           </span>
         </div>
       </div>
@@ -153,6 +158,6 @@ function formatDistance(km) {
   if (km === null || km === undefined || km === "—") return "—";
   if (typeof km === "string") return km;
   if (km < 1) return `${Math.round(km * 1000)} م`;
-  if (km < 10) return `${km.toFixed(1)} كم`;
-  return `${Math.round(km)} كم`;
+  if (km < 10) return `${nDecimal(km)} كم`;
+  return `${n(Math.round(km))} كم`;
 }

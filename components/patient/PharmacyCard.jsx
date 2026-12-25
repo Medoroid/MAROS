@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
 import { Badge, StockBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { egp } from "@/lib/data";
+import { egp, n } from "@/lib/services/patient";
 
 export function PharmacyCard({ offer, medicine, rank }) {
   const isBest = rank === 1;
@@ -59,10 +59,18 @@ export function PharmacyCard({ offer, medicine, rank }) {
             </div>
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span className="flex items-center gap-1"><span className="size-3">📍</span>{offer.pharmacy?.area}</span>
-              <span className="flex items-center gap-1"><span className="size-3">📍</span>{offer.pharmacy?.distanceKm} كم</span>
-              <span className="flex items-center gap-1"><span className="size-3">🚚</span>توصيل: {offer.pharmacy?.deliveryFee} ج.م</span>
-              <span className="flex items-center gap-1"><span className="size-3">⏱</span>{offer.pharmacy?.etaMin[0]}-{offer.pharmacy?.etaMin[1]} دقيقة</span>
-              <span className="flex items-center gap-1"><span className="size-3">🕐</span>{offer.pharmacy?.workingHours}</span>
+              {offer.pharmacy?.distanceKm !== undefined && (
+                <span className="flex items-center gap-1"><span className="size-3">📍</span>{n(offer.pharmacy.distanceKm)} كم</span>
+              )}
+              {offer.pharmacy?.deliveryFee !== undefined && (
+                <span className="flex items-center gap-1"><span className="size-3">🚚</span>توصيل: {egp(offer.pharmacy.deliveryFee)}</span>
+              )}
+              {offer.pharmacy?.etaMin && (
+                <span className="flex items-center gap-1"><span className="size-3">⏱</span>{n(offer.pharmacy.etaMin[0])}-{n(offer.pharmacy.etaMin[1])} دقيقة</span>
+              )}
+              {offer.pharmacy?.workingHours && (
+                <span className="flex items-center gap-1"><span className="size-3">🕐</span>{offer.pharmacy.workingHours}</span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <a href={`/patient/pharmacies/${offer.pharmacyId}`} className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium rounded-md border bg-card text-navy hover:bg-muted">
@@ -87,9 +95,7 @@ export function PharmacyCard({ offer, medicine, rank }) {
               <a href={`/patient/pharmacies/${offer.pharmacyId}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border bg-card text-navy hover:bg-muted">
                 تفاصيل الصيدلية
               </a>
-              <a href={`/patient/medicines/1?addToCart=1&pharmacy=1`} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-md bg-navy text-white hover:bg-navy/90">
-                <span>💊</span> أضف للسلة
-              </a>
+              {addToCartButton}
             </div>
           </div>
         </div>

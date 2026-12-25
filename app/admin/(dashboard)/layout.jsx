@@ -20,6 +20,7 @@ import { DashboardLocaleProvider, useDashboardLocale } from "@/components/dashbo
 import { RoleUnauthorized } from "@/components/dashboard/role-unauthorized";
 import { DashSkeleton } from "@/components/dashboard/ui";
 import { AdminProvider, useAdmin } from "@/components/admin/admin-provider";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 import { ADMIN_ROLE_LABEL } from "@/lib/admin/permissions";
 import { isHttpMode } from "@/lib/auth/http-session";
 
@@ -83,7 +84,7 @@ function AdminChrome({ children }) {
           homePath="/"
         />
         <p className="mt-6 text-center text-[10px] text-muted-foreground">
-          {isHttpMode()
+          {isHttpMode() || !isDemoEnabled()
             ? tr(
                 "سجّل الدخول بحسابك الحقيقي — الدور والصلاحيات تأتي من الخادم.",
                 "Sign in with your real account — role and permissions come from the server.",

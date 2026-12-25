@@ -9,6 +9,9 @@ import { usePharmacist } from "./pharmacist-provider";
 import { PhButton, PhField, PhInput, PhNotice } from "./ui";
 import { friendlyAuthError, forgotPassword, isHttpMode, routeForRole } from "@/lib/auth/http-session";
 import { GoogleLoginButton } from "@/components/google-login-button";
+import { DemoButtons } from "@/components/auth/DemoButtons";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getGoogleOAuthLandingUrl } from "@/lib/auth/url";
 
 const DEMO_PHARMACIST = { email: "pharmacist@demo.maro", password: "demo1234" };
 
@@ -16,6 +19,7 @@ export function PharmacistAuthScreen({ mode = "login" }) {
   const router = useRouter();
   const { login } = usePharmacist();
   const httpMode = isHttpMode();
+  const demoEnabled = isDemoEnabled();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -94,7 +98,7 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                   name="email"
                   dir="ltr"
                   autoComplete="username"
-                  placeholder="demo@pharmacy.example"
+                  placeholder={demoEnabled ? "demo@pharmacy.example" : "name@example.com"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -120,18 +124,20 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                 </p>
               )}
               {!isForgot && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const creds = httpMode ? DEMO_PHARMACIST : { email: "demo@pharmacy.example", password: "demo1234" };
-                    setEmail(creds.email);
-                    setPassword(creds.password);
+                <DemoButtons
+                  inline
+                  accounts={[
+                    httpMode
+                      ? DEMO_PHARMACIST
+                      : { email: "demo@pharmacy.example", password: "demo1234" },
+                  ]}
+                  onFill={(account) => {
+                    setEmail(account.email);
+                    setPassword(account.password);
                     setError(null);
                   }}
-                  className="text-xs font-bold text-brand-blue hover:underline"
-                >
-                  تعبئة بيانات العرض التجريبي
-                </button>
+                  buttonLabel="تعبئة بيانات العرض التجريبي"
+                />
               )}
               <PhButton type="submit" disabled={busy} className="h-11 w-full">
                 {busy ? <LoaderCircle className="size-4 animate-spin" /> : isForgot ? "متابعة" : "تسجيل الدخول"}
@@ -147,7 +153,7 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                       <span className="bg-card px-2">أو استمر مع</span>
                     </div>
                   </div>
-                  <GoogleLoginButton portal="pharmacist" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+                  <GoogleLoginButton portal="pharmacist" redirect={getGoogleOAuthLandingUrl()} size="md" />
                 </div>
               )}
               <div className="flex items-center justify-between text-xs">
@@ -179,9 +185,11 @@ export function PharmacistAuthScreen({ mode = "login" }) {
                 ? "الدخول يتم عبر الباك إند الحقيقي، والصلاحيات تُمنح حسب دور الحساب المسجل في قاعدة البيانات."
                 : "بيانات الدخول أدناه تجريبية بالكامل ولا تمنح أي صلاحية حقيقية."}
             </p>
-            <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
-              {(httpMode ? DEMO_PHARMACIST.email : "demo@pharmacy.example")} / demo1234
-            </p>
+            {demoEnabled && (
+              <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
+                {(httpMode ? DEMO_PHARMACIST.email : "demo@pharmacy.example")} / demo1234
+              </p>
+            )}
           </div>
         </div>
       </div>

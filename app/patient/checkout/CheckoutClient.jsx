@@ -8,29 +8,33 @@ import { Banknote, CreditCard, FileImage, MapPin, Plus, ShieldCheck, Upload, X }
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { Input, Textarea } from "@/components/ui";
-import { Skeleton } from "@/components/ui";
-import { egp, n } from "@/lib/data";
+import { Textarea } from "@/components/ui";
+import { ErrorState, LoadingState } from "@/components/ui";
+import { egp, n, patientService } from "@/lib/services/patient";
 import { cn } from "@/lib/utils";
-import { mockPatientService } from "@/services/mock/patient.service";
+
+const MAX_RX_BYTES = 5 * 1024 * 1024;
+const RX_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function CheckoutClient() {
   const router = useRouter();
   const fileRef = useRef(null);
   const submittingRef = useRef(false);
+  const previewRef = useRef(null);
   const [cart, setCart] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [addressId, setAddressId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [notes, setNotes] = useState("");
-  const [rxImageUrl, setRxImageUrl] = useState("");
-  const [rxName, setRxName] = useState("");
+  const [rxFile, setRxFile] = useState(null);
+  const [rxPreview, setRxPreview] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([mockPatientService.getCart(), mockPatientService.getAddresses()])
+    Promise.all([patientService.getCart(), patientService.getAddresses()])
       .then(([nextCart, nextAddresses]) => {
         if (!active) return;
         if (!nextCart.items.length) {
@@ -41,33 +45,43 @@ export default function CheckoutClient() {
         setAddresses(nextAddresses);
         setAddressId(nextAddresses.find((address) => address.isDefault)?.id || nextAddresses[0]?.id || "");
       })
-      .catch(() => toast.error("تعذر تحميل بيانات الطلب"))
+      .catch((error) => {
+        if (active) setLoadError(error.message || "تعذر تحميل بيانات الطلب");
+      })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     };
   }, [router]);
 
-  const requiresRx = Boolean(cart?.items.some(({ offer }) => offer.medicine?.requiresPrescription));
+  const requiresRx = Boolean(cart?.items.some(({ offer }) => offer.medicine?.requiresPrescription) || cart?.requiresPrescription);
 
   const pickPrescription = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("اختر صورة روشتة (PNG أو JPG)");
+    if (!RX_TYPES.includes(file.type)) {
+      toast.error("صيغة غير مدعومة. اختر صورة JPG أو PNG أو WebP.");
+      event.target.value = "";
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("حجم الصورة يجب أن يكون أقل من 2 ميجابايت");
+    if (file.size > MAX_RX_BYTES) {
+      toast.error("حجم الصورة يجب ألا يتجاوز ٥ ميجابايت.");
+      event.target.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setRxImageUrl(String(reader.result || ""));
-      setRxName(file.name);
-    };
-    reader.onerror = () => toast.error("تعذر قراءة الصورة");
-    reader.readAsDataURL(file);
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    const url = URL.createObjectURL(file);
+    previewRef.current = url;
+    setRxPreview(url);
+    setRxFile(file);
+  };
+
+  const clearPrescription = () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = null;
+    setRxPreview("");
+    setRxFile(null);
   };
 
   const placeOrder = async (event) => {
@@ -80,10 +94,10 @@ export default function CheckoutClient() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const order = await mockPatientService.createOrder({
+      const order = await patientService.createOrder({
         addressId,
         paymentMethod,
-        rxImageUrl: rxImageUrl || undefined,
+        rxFile: requiresRx ? rxFile : null,
         notes: notes.trim() || undefined,
       });
       toast.success(`تم إنشاء الطلب ${order.orderNumber}`);
@@ -92,19 +106,20 @@ export default function CheckoutClient() {
     } catch (error) {
       toast.error(error.message || "تعذر إنشاء الطلب");
       submittingRef.current = false;
-    } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) return <CheckoutSkeleton />;
+  if (loading) return <LoadingState message="جاري تحميل بيانات إتمام الطلب..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
+  if (!cart) return null;
 
   return (
     <form onSubmit={placeOrder} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy">إتمام الطلب</h1>
-          <p className="mt-1 text-sm text-muted-foreground">راجع العنوان وطريقة الدفع قبل تأكيد الطلب التجريبي.</p>
+          <p className="mt-1 text-sm text-muted-foreground">راجع العنوان وطريقة الدفع قبل تأكيد طلبك.</p>
         </div>
         <Button type="button" variant="outline" asChild>
           <Link href="/patient/cart">العودة للسلة</Link>
@@ -162,20 +177,20 @@ export default function CheckoutClient() {
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileImage className="size-5 text-teal" /> الروشتة الطبية</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">يحتوي طلبك على دواء يستلزم روشتة. ارفع صورة توضيحية الآن أو أضفها لاحقاً من تفاصيل الطلب.</p>
-                {rxImageUrl ? (
+                <p className="text-sm text-muted-foreground">يحتوي طلبك على دواء يستلزم روشتة. ارفع صورة واضحة الآن أو أضفها لاحقاً من تفاصيل الطلب.</p>
+                {rxPreview ? (
                   <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-                    <Image src={rxImageUrl} alt="معاينة الروشتة" width={56} height={56} unoptimized className="size-14 rounded object-cover" />
-                    <span className="min-w-0 flex-1 truncate text-sm">{rxName}</span>
-                    <button type="button" aria-label="إزالة الروشتة" onClick={() => { setRxImageUrl(""); setRxName(""); }} className="text-destructive"><X className="size-4" /></button>
+                    <Image src={rxPreview} alt="معاينة الروشتة" width={56} height={56} unoptimized className="size-14 rounded object-cover" />
+                    <span className="min-w-0 flex-1 truncate text-sm">{rxFile?.name}</span>
+                    <button type="button" aria-label="إزالة الروشتة" onClick={clearPrescription} className="text-destructive"><X className="size-4" /></button>
                   </div>
                 ) : (
                   <Button type="button" variant="outline" className="gap-2" onClick={() => fileRef.current?.click()}>
                     <Upload className="size-4" /> اختيار صورة الروشتة
                   </Button>
                 )}
-                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pickPrescription} />
-                <p className="text-[11px] text-muted-foreground">صورة تجريبية فقط — تُحفظ محلياً في متصفحك ولا تُرسل إلى أي خادم.</p>
+                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pickPrescription} />
+                <p className="text-[11px] text-muted-foreground">تُرفع الصورة بشكل آمن إلى الصيدلية لمراجعتها (JPG أو PNG أو WebP، بحد أقصى ٥ ميجابايت).</p>
               </CardContent>
             </Card>
           )}
@@ -206,23 +221,11 @@ export default function CheckoutClient() {
               <Button type="submit" className="w-full" disabled={submitting || !addresses.length}>
                 {submitting ? "جارٍ تأكيد الطلب…" : "تأكيد الطلب"}
               </Button>
-              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5 text-teal" /> طلب تجريبي — لا يتم تحصيل أي مبالغ.</p>
+              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5 text-teal" /> يُحفظ الطلب في النظام ويُرسل إلى الصيدلية للتجهيز.</p>
             </CardContent>
           </Card>
         </aside>
       </div>
     </form>
-  );
-}
-
-function CheckoutSkeleton() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-9 w-52" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-4"><Skeleton className="h-64" /><Skeleton className="h-40" /></div>
-        <Skeleton className="h-72" />
-      </div>
-    </div>
   );
 }

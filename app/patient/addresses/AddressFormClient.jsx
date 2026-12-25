@@ -1,5 +1,6 @@
 "use client";
 
+import { patientService } from "@/lib/services/patient";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, ArrowLeft, Save } from "lucide-react";
@@ -10,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Select } from "@/components/ui";
 import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { mockPatientService } from "@/services/mock/patient.service";
 import { ClientOnlyWrapper } from "@/components/patient/ClientOnlyWrapper";
 
 const labelOptions = [
@@ -41,7 +41,7 @@ function AddressFormContent({ mode, addressId, id: propId }) {
   const loadAddress = useCallback(async () => {
     setLoading(true);
     try {
-      const addresses = await mockPatientService.getAddresses();
+      const addresses = await patientService.getAddresses();
       const address = addresses.find(a => a.id === id);
       if (address) {
         setFormData({
@@ -106,10 +106,10 @@ function AddressFormContent({ mode, addressId, id: propId }) {
         labelKey: formData.label,
       };
       if (isEdit) {
-        await mockPatientService.updateAddress(id, payload);
+        await patientService.updateAddress(id, payload);
         toast.success("تم تحديث العنوان بنجاح");
       } else {
-        await mockPatientService.saveAddress(payload);
+        await patientService.saveAddress(payload);
         toast.success("تم إضافة العنوان بنجاح");
       }
       if (typeof window !== "undefined") {

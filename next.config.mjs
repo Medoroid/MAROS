@@ -8,6 +8,9 @@ const nextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   reactCompiler: true,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

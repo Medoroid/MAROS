@@ -4,9 +4,8 @@ import { useState, useMemo, useCallback } from "react";
 import { Search, Filter, Clock, Pill } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardHeader, CardTitle, CardContent, Button } from "@/components/ui";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { egp } from "@/lib/data";
 import { PharmacyProductSearch } from "./PharmacyProductSearch";
 import { PharmacyProductFilters } from "./PharmacyProductFilters";
 import { PharmacyProductCard } from "./PharmacyProductCard";
@@ -65,13 +64,8 @@ export function PharmacyProductsGrid({ pharmacy, offers, loading, error }) {
       }
 
       // Availability filter
-      if (filters.availability === "in_stock" && o.stock !== "in_stock" && o.stock !== "in") {
-        return false;
-      }
-      if (filters.availability === "low_stock" && o.stock !== "low_stock" && o.stock !== "low") {
-        return false;
-      }
-      if (filters.availability === "out_of_stock" && o.stock !== "out_of_stock" && o.stock !== "out") {
+      const availability = o.availability || o.stock || "in_stock";
+      if (filters.availability !== "all" && availability !== filters.availability) {
         return false;
       }
 
@@ -118,34 +112,14 @@ export function PharmacyProductsGrid({ pharmacy, offers, loading, error }) {
     setFilters(next);
   }, []);
 
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="p-6 space-y-6">
-          <div className="flex items-center gap-2">
-            <Search className="size-5 text-muted-foreground" />
-            <h3 className="font-semibold text-navy">البحث عن الأدوية</h3>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <ProductSkeleton key={i} />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (loading) return <LoadingState message="جاري تحميل أدوية الصيدلية..." />;
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="p-6 text-center text-destructive">
-          <p>تعذر تحميل المنتجات. يرجى المحاولة مرة أخرى.</p>
-          <Button variant="outline" onClick={() => window.location.reload()} className="mt-4">
-            إعادة المحاولة
-          </Button>
-        </CardContent>
-      </Card>
+      <ErrorState
+        message="تعذر تحميل أدوية الصيدلية. يرجى المحاولة مرة أخرى."
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -202,7 +176,7 @@ export function PharmacyProductsGrid({ pharmacy, offers, loading, error }) {
           )}
         </div>
         <div className="text-xs text-muted-foreground">
-          flextures تم عرضها حسب التحديد الحالي
+          النتائج المعروضة حسب التحديد الحالي
         </div>
       </div>
 

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Mail, Phone, MessageSquare, LifeBuoy, BookOpen, ChevronDown, ChevronUp, Send, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { Search, Mail, MessageSquare, LifeBuoy, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui";
-import { Input } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { Badge } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getDataMode } from "@/lib/auth/data-mode";
 
 const faqs = [
   {
@@ -17,48 +16,38 @@ const faqs = [
   },
   {
     category: "general",
-    q: "هل هذه النسخة النهائية أم تجريبية؟",
-    a: "هذا نسخة تجريبية (Demo) كاملة الوظائف لكن ببيانات وهمية. جميع العمليات تعمل محلياً في متصفحك باستخدام localStorage. لا توجد اتصالات بخادم خارجي أو قاعدة بيانات حقيقية.",
+    q: "كيف أبحث عن دواء وأقارن الأسعار؟",
+    a: "من صفحة «بحث الأدوية» ابحث بالاسم التجاري أو المادة الفعالة أو الشركة المصنعة، ثم افتح تفاصيل الدواء لمقارنة الأسعار والتوفر في الصيدليات المسجلة.",
   },
   {
     category: "account",
     q: "كيف أدخل للمنصة؟",
-    a: "اختر دورك من البطاقات الثلاث في الصفحة الرئيسية (مريض، صيدلي، مخزن)، ثم اضغط زر الدخول. سيتم توجيهك لصفحة تسجيل الدخول الخاصة بهذا الدور مع بيانات دخول تجريبية معدة مسبقاً.",
+    a: "سجّل الدخول بحساب المريض من صفحة تسجيل الدخول، أو أنشئ حساباً جديداً ببريدك الإلكتروني. يمكنك أيضاً استخدام تسجيل الدخول عبر Google عند تفعيله.",
   },
   {
     category: "account",
-    q: "ما هي بيانات الدخول التجريبية؟",
-    a: "جميع الأدوار تستخدم نفس كلمة المرور: <strong>demo1234</strong>. الإيميلات هي: <br/>• مريض: <code>patient@demo.maro</code><br/>• صيدلي: <code>pharmacist@demo.maro</code><br/>• مخزن: <code>warehouse@demo.maro</code><br/>• مشرف: <code>admin@demo.maro</code>",
-  },
-  {
-    category: "account",
-    q: "هل يمكنني تجربة جميع الأدوار؟",
-    a: "نعم، يمكنك تسجيل الخروج من دور والدخول بدور آخر في أي وقت. كل دور له بيانات منفصلة ومحلية (localStorage) لا تتداخل مع الأدوار الأخرى.",
+    q: "ماذا أفعل إذا نسيت كلمة المرور؟",
+    a: "استخدم رابط «نسيت كلمة المرور» في صفحة الدخول، وسنرسل إليك رابط إعادة التعيين على بريدك الإلكتروني المسجل.",
   },
   {
     category: "usage",
-    q: "هل البيانات حقيقية؟ هل يمكنني طلب دواء حقيقي؟",
-    a: "<strong>لا.</strong> جميع البيانات وهمية ولأغراض العرض والتجربة فقط. الأسعار، الصيدليات، المخازن، الأدوية، والطلبات كلها بيانات تجريبية محددة مسبقاً. لا توجد أي خدمة توصيل أو دفع حقيقي.",
+    q: "كيف أطلب دواءً وأتابع طلبي؟",
+    a: "أضف الدواء من صيدلية متوفرة إلى السلة، ثم أكمل الطلب باختيار عنوان التوصيل وطريقة الدفع. يمكنك متابعة حالة الطلب وتحميل الروشتة من صفحة «طلباتي».",
   },
   {
     category: "usage",
-    q: "كيف أعيد تعيين البيانات التجريبية؟",
-    a: "في كل بوابة (المريض، الصيدلي، المخزن، المشرف) يوجد زر \"إعادة تعيين البيانات التجريبية\" في الإعدادات أو صفحة الحساب. هذا يمسح localStorage الخاص بهذا الدور ويعيد البيانات البذرية الأصلية.",
+    q: "متى أحتاج إلى رفع روشتة طبية؟",
+    a: "بعض الأدوية مصنّفة بوصفة طبية (Rx). عند إضافة هذه الأدوية ستُطلب منك صورة روشتة بصيغة JPG أو PNG أو WebP بحد أقصى ٥ ميجابايت، وتراجعها الصيدلية قبل التجهيز.",
   },
   {
     category: "technical",
-    q: "هل تدعم المنصة اللغة الإنجليزية؟",
-    a: "النسخة الحالية تدعم العربية RTL بشكل كامل. الدعم للإنجليزية (LTR) مخطط له في الإصدارات القادمة مع تبديل لغة في الشريط العلوي.",
+    q: "هل تدعم المنصة اللغة العربية؟",
+    a: "نعم، تدعم المنصة العربية RTL بشكل كامل في جميع صفحات بوابة المريض.",
   },
   {
     category: "technical",
-    q: "ماذا يحدث لبياناتي عند إغلاق المتصفح؟",
-    a: "البيانات محفوظة في localStorage الخاص بمتصفحك، لذا ستبقى متاحة عند إعادة فتح المنصة. يمكنك مسحها يدوياً من إعدادات المتصفح أو عبر زر إعادة التعيين في المنصة.",
-  },
-  {
-    category: "technical",
-    q: "هل يمكنني استخدام MARO في إنتاج حقيقي؟",
-    a: "النسخة الحالية Frontend فقط ومصممة للتجربة والعرض. للربط بالإنتاج، يحتاج فريق Backend لتنفيذ APIs وفق العقود الموثقة في <code>API-CONTRACT-DRAFT.md</code>، ثم تبديل وضع البيانات من <code>MOCK</code> إلى <code>API</code> عبر متغير البيئة <code>NEXT_PUBLIC_DATA_MODE</code>.",
+    q: "أين تُحفظ بياناتي؟",
+    a: "تُحفظ بيانات الحساب والسلة والطلبات وسجل البحث في قاعدة بيانات الخادم المرتبط بالمنصة، وليس في متصفحك.",
   },
 ];
 
@@ -74,30 +63,15 @@ export default function HelpClient() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [openIndex, setOpenIndex] = useState(0);
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const [submitting, setSubmitting] = useState(false);
 
+  const demoEnabled = isDemoEnabled() && getDataMode() === "mock";
   const filteredFaqs = faqs.filter(faq => {
     const matchesCategory = activeCategory === "all" || faq.category === activeCategory;
-    const matchesSearch = !searchQuery || 
+    const matchesSearch = !searchQuery ||
       faq.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
       faq.a.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    toast.success("تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.");
-    setContactForm({ name: "", email: "", subject: "", message: "" });
-    setSubmitting(false);
-  };
 
   return (
     <div className="space-y-8">
@@ -186,48 +160,16 @@ export default function HelpClient() {
               أرسل لنا رسالة
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                  label="الاسم الكامل"
-                  value={contactForm.name}
-                  onChange={e => setContactForm(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="أحمد محمد"
-                  required
-                />
-                <Input
-                  label="البريد الإلكتروني"
-                  type="email"
-                  value={contactForm.email}
-                  onChange={e => setContactForm(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="ahmed@example.com"
-                  required
-                />
-              </div>
-              <Input
-                label="الموضوع"
-                value={contactForm.subject}
-                onChange={e => setContactForm(prev => ({ ...prev, subject: e.target.value }))}
-                placeholder="استفسار / شكوى / اقتراح"
-                required
-              />
-              <div>
-                <label className="block text-sm font-semibold text-navy mb-2">الرسالة</label>
-                <textarea
-                  value={contactForm.message}
-                  onChange={e => setContactForm(prev => ({ ...prev, message: e.target.value }))}
-                  rows={5}
-                  className="w-full rounded-lg border bg-background p-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 resize-y min-h-[120px]"
-                  placeholder="اكتب رسالتك هنا..."
-                  required
-                />
-              </div>
-              <Button type="submit" loading={submitting} className="gap-2">
-                <Send className="size-4" />
-                {submitting ? "جاري الإرسال..." : "إرسال الرسالة"}
-              </Button>
-            </form>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              لأي استفسار أو شكوى تتعلق بطلبك أو حسابك، تواصل مع فريق الدعم عبر البريد الإلكتروني وسيتم الرد عليك في أقرب وقت.
+            </p>
+            <Button asChild className="gap-2">
+              <a href="mailto:support@maro.demo?subject=MARO%20Support">
+                <Mail className="size-4" />
+                مراسلة فريق الدعم
+              </a>
+            </Button>
           </CardContent>
         </Card>
       </section>
@@ -237,8 +179,9 @@ export default function HelpClient() {
         <h2 className="text-2xl font-bold text-navy mb-4">معلومات التواصل</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <ContactCard icon={Mail} title="البريد الإلكتروني" value="support@maro.demo" href="mailto:support@maro.demo" />
-          <ContactCard icon={Phone} title="الهاتف" value="+20 2 1234 5678" href="tel:+20212345678" />
-          <ContactCard icon={MessageSquare} title="الدعم التجريبي" value="support@demo.maro" href="mailto:support@demo.maro?subject=MAROS%20Demo%20Support" />
+          {demoEnabled && (
+            <ContactCard icon={MessageSquare} title="الدعم الفني" value="support@demo.maro" href="mailto:support@demo.maro?subject=MAROS%20Support" />
+          )}
         </div>
       </section>
     </div>

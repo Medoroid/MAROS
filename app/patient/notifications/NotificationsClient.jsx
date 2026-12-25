@@ -1,5 +1,6 @@
 "use client";
 
+import { patientService } from "@/lib/services/patient";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge, StatusBadge } from "@/components/ui";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { mockPatientService } from "@/services/mock/patient.service";
 
 const typeLabels = {
   patient_order_new: "طلب جديد",
@@ -52,7 +52,7 @@ export default function NotificationsClient() {
   const loadNotifications = async () => {
     setLoading(true);
     try {
-      const n = await mockPatientService.getNotifications();
+      const n = await patientService.getNotifications();
       setNotifications(n);
     } catch (error) {
       console.error("Error loading notifications:", error);
@@ -69,7 +69,7 @@ export default function NotificationsClient() {
 
   const markAsRead = async (id) => {
     try {
-      await mockPatientService.markNotificationRead(id);
+      await patientService.markNotificationRead(id);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
     } catch (error) {
       toast.error(error.message);
@@ -78,7 +78,7 @@ export default function NotificationsClient() {
 
   const markAllAsRead = async () => {
     try {
-      await mockPatientService.markAllNotificationsRead();
+      await patientService.markAllNotificationsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       toast.success("تم تحديد جميع الإشعارات كمقروءة");
     } catch (error) {

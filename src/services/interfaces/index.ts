@@ -9,6 +9,8 @@ import type {
   MedicineFilters,
   Pharmacy,
   Warehouse,
+  WarehouseBranch,
+  OrderStatus,
   MedicineOffer,
   PriceRecord,
   InventoryItem,

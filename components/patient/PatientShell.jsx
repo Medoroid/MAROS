@@ -22,11 +22,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/maros";
-import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { n } from "@/lib/data";
-import { mockAuthService } from "@/lib/auth/auth-service";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { n, patientService } from "@/lib/services/patient";
+import { getAuthService } from "@/lib/auth";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getDataMode } from "@/lib/auth/data-mode";
 import { Button } from "@/components/ui";
 import { Avatar } from "@/components/ui";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui";
@@ -81,6 +81,7 @@ function FavoritesDot({ count }) {
 }
 
 function DemoTag({ className }) {
+  if (!isDemoEnabled() || getDataMode() !== "mock") return null;
   return (
     <span
       className={cn(
@@ -97,7 +98,6 @@ function DemoTag({ className }) {
 export function PatientShell({ children }) {
   const path = usePathname();
   const router = useRouter();
-  const { logout: storeLogout } = useStore();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
   const [session, setSession] = useState(null);
@@ -107,7 +107,7 @@ export function PatientShell({ children }) {
 
   useEffect(() => {
     let mounted = true;
-    mockAuthService.getCurrentUser().then((user) => {
+    getAuthService().getCurrentUser().then((user) => {
       if (mounted && user) setSession(user);
     });
     return () => {
@@ -118,9 +118,9 @@ export function PatientShell({ children }) {
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      mockPatientService.getCart(),
-      mockPatientService.getFavoritesCount(),
-      mockPatientService.getUnreadNotificationCount(),
+      patientService.getCart(),
+      patientService.getFavoritesCount(),
+      patientService.getUnreadNotificationCount(),
     ])
       .then(([cart, favorites, notifications]) => {
         if (mounted) setCounts({ cart: cart.count, favorites, notifications });
@@ -134,12 +134,11 @@ export function PatientShell({ children }) {
   }, [path]);
 
   async function onLogout() {
-    await mockAuthService.logout();
-    await storeLogout();
+    await getAuthService().logout();
     setSession(null);
     setProfileMenu(false);
     setMobileMenu(false);
-    toast.success("تم تسجيل الخروج من الحساب التجريبي.");
+    toast.success("تم تسجيل الخروج.");
     router.push("/auth/patient/login");
   }
 
@@ -206,7 +205,7 @@ export function PatientShell({ children }) {
                     size="sm"
                   />
                   <span className="hidden sm:inline max-w-24 truncate font-semibold text-navy">
-                    {session?.name || "حساب تجريبي"}
+                    {session?.name || "حساب المريض"}
                   </span>
                   <ChevronLeft className="size-4" />
                 </Button>
@@ -236,9 +235,7 @@ export function PatientShell({ children }) {
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center border-b bg-card px-4 md:hidden">
         <Logo />
-        <span className="ms-2 rounded border border-teal/40 bg-teal/10 px-1.5 py-0.5 text-[9px] font-bold text-teal">
-          وضع تجريبي — بيانات وهمية
-        </span>
+        <DemoTag className="ms-2 px-1.5 py-0.5 text-[9px]" />
         <div className="ms-auto flex items-center gap-1">
           <Link href="/patient/notifications" aria-label="الإشعارات" className="relative grid size-9 place-items-center rounded border">
             <Bell className="size-4" />

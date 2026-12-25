@@ -24,6 +24,7 @@ import { usePharmacist } from "./pharmacist-provider";
 import { usePatientOrders } from "./patient-orders-provider";
 import { cn } from "@/lib/utils";
 import { n } from "@/lib/data";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 const dashboardLink = { to: "/pharmacist/dashboard", label: "لوحة التحكم", icon: LayoutDashboard };
 
@@ -98,6 +99,7 @@ function CartDot() {
 }
 
 function DemoTag({ className }) {
+  if (!isDemoEnabled()) return null;
   return (
     <span
       className={cn(

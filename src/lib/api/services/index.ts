@@ -11,5 +11,13 @@ export { adminService } from "./admin";
 export { patientService } from "./patient";
 
 // Re-export client utilities
-export { api, auth, isApiError, getErrorMessage, getErrorCode, getErrorStatus } from "@/lib/api/client";
+export {
+  api,
+  auth,
+  isApiError,
+  getErrorMessage,
+  getErrorCode,
+  getErrorStatus,
+  fetchAuthenticatedBlob,
+} from "@/lib/api/client";
 export type { ApiError } from "@/lib/api/client";

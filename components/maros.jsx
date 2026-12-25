@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { egp, getMedicine, getOffer, getPharmacy, n } from "@/lib/data";
 import { MAX_QTY, useStore } from "@/lib/store";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -87,6 +88,7 @@ function isActive(path, to) {
  * service is connected.
  */
 export function DemoBadge() {
+  if (!isDemoEnabled()) return null;
   return (
     <span
       aria-hidden="true"

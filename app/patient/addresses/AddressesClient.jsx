@@ -1,5 +1,6 @@
 "use client";
 
+import { patientService } from "@/lib/services/patient";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge } from "@/components/ui";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { mockPatientService } from "@/services/mock/patient.service";
 
 const labelIcons = {
   home: Home,
@@ -27,7 +27,7 @@ export default function AddressesClient() {
   const loadAddresses = useCallback(async () => {
     setLoading(true);
     try {
-      const addr = await mockPatientService.getAddresses();
+      const addr = await patientService.getAddresses();
       setAddresses(addr);
       // Find default address
       const defaultAddr = addr.find(a => a.isDefault);
@@ -47,7 +47,7 @@ export default function AddressesClient() {
 
   const setDefault = async (id) => {
     try {
-      await mockPatientService.setDefaultAddress(id);
+      await patientService.setDefaultAddress(id);
       setSelectedAddressId(id);
       toast.success("تم تعيين العنوان كافتراضي");
       loadAddresses();
@@ -62,7 +62,7 @@ export default function AddressesClient() {
       return;
     }
     try {
-      await mockPatientService.deleteAddress(id);
+      await patientService.deleteAddress(id);
       toast.success("تم حذف العنوان");
       loadAddresses();
     } catch (error) {

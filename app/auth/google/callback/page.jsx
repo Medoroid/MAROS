@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { LoaderCircle, AlertCircle, CheckCircle2, ArrowLeft, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { handleGoogleCallback, isHttpMode, routeForRole } from "@/lib/auth/http-session";
-import { GoogleLoginButtonEn } from "@/components/google-login-button";
+import { getAuthErrorMessage } from "@/lib/auth/errors";
 
 export default function GoogleCallbackPage() {
   const router = useRouter();
@@ -13,37 +14,38 @@ export default function GoogleCallbackPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    handleGoogleCallback();
+    let active = true;
 
-    const onSuccess = (event) => {
-      setStatus("success");
-      const { role } = event.detail;
-      const target = routeForRole(role);
-      toast.success("تم تسجيل الدخول عبر Google بنجاح!");
-      router.push(target);
-      router.refresh();
-    };
+    (async () => {
+      // Always await the unified result: the session is stored (and the
+      // maros-google-success event fired) only after /auth/me succeeds.
+      const result = await handleGoogleCallback();
+      if (!active) return;
 
-    const onError = (event) => {
+      if (result.ok) {
+        setStatus("success");
+        toast.success("تم تسجيل الدخول عبر Google بنجاح!");
+        router.push(routeForRole(result.session.role));
+        router.refresh();
+        return;
+      }
+
+      const message = getAuthErrorMessage(result.error);
       setStatus("error");
-      setError(event.detail.error || "فشل تسجيل الدخول عبر Google.");
-      toast.error(event.detail.error || "فشل تسجيل الدخول عبر Google.");
-    };
-
-    window.addEventListener("maros-google-success", onSuccess);
-    window.addEventListener("maros-google-error", onError);
+      setError(message);
+      toast.error(message);
+    })();
 
     return () => {
-      window.removeEventListener("maros-google-success", onSuccess);
-      window.removeEventListener("maros-google-error", onError);
+      active = false;
     };
   }, [router]);
 
   if (!isHttpMode()) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background">
         <div className="text-center">
-          <ShieldAlert className="size-12 mx-auto text-muted-foreground mb-4" />
+          <ShieldAlert className="mx-auto mb-4 size-12 text-muted-foreground" />
           <h2 className="text-xl font-bold text-navy">وضع غير مدعوم</h2>
           <p className="text-sm text-muted-foreground">وضع الاتصال بالباك إند غير مفعّل.</p>
         </div>
@@ -53,9 +55,9 @@ export default function GoogleCallbackPage() {
 
   if (status === "processing") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background">
         <div className="text-center">
-          <LoaderCircle className="size-12 mx-auto animate-spin text-brand-blue mb-4" />
+          <LoaderCircle className="mx-auto mb-4 size-12 animate-spin text-brand-blue" />
           <p className="text-sm text-muted-foreground">جاري إتمام تسجيل الدخول عبر Google…</p>
         </div>
       </div>
@@ -64,37 +66,41 @@ export default function GoogleCallbackPage() {
 
   if (status === "success") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background">
         <div className="text-center">
-          <div className="mx-auto size-16 rounded-full bg-teal/10 flex items-center justify-center mb-4">
+          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-teal/10">
             <CheckCircle2 className="size-8 text-teal" />
           </div>
           <h2 className="text-xl font-bold text-navy">تم تسجيل الدخول</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            جاري التوجيه إلى لوحة التحكم…
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">جاري التوجيه إلى لوحة التحكم…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="max-w-md text-center">
-        <div className="mx-auto size-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-destructive/10">
           <AlertCircle className="size-8 text-destructive" />
         </div>
         <h2 className="text-xl font-bold text-navy">فشل تسجيل الدخول عبر Google</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{error || "حدث خطأ غير معروف."}</p>
+        <p className="mt-2 text-sm text-muted-foreground" role="alert">
+          {error || "حدث خطأ غير معروف."}
+        </p>
         <div className="mt-6 space-y-3">
-          <button
-            onClick={() => {
-              router.push("/auth/patient/login");
-            }}
-            className="w-full flex items-center justify-center gap-2 rounded-md border border-brand-blue bg-brand-blue px-4 py-2 text-sm font-medium text-brand-blue hover:bg-brand-blue/90"
+          <Link
+            href="/auth/patient/login"
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-brand-blue bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue/90"
           >
             <ArrowLeft className="size-4" /> العودة لتسجيل الدخول
-          </button>
+          </Link>
+          <Link
+            href="/auth/google/link"
+            className="block text-xs font-semibold text-brand-blue hover:underline"
+          >
+            الذهاب إلى صفحة ربط الحساب
+          </Link>
         </div>
       </div>
     </div>

@@ -7,23 +7,23 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2, Truck, ShieldCheck } from 
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { MedicineThumb } from "@/components/maros";
-import { egp, n } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { egp, n, patientService } from "@/lib/services/patient";
 
 export default function CartClient() {
   const router = useRouter();
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busyOffer, setBusyOffer] = useState(null);
 
   useEffect(() => {
     let active = true;
-    mockPatientService
+    patientService
       .getCart()
       .then((next) => active && setCart(next))
-      .catch(() => active && toast.error("تعذر تحميل السلة"))
+      .catch((error) => active && setLoadError(error.message || "تعذر تحميل السلة"))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -33,7 +33,7 @@ export default function CartClient() {
   const changeQuantity = async (offerId, quantity) => {
     setBusyOffer(offerId);
     try {
-      setCart(await mockPatientService.updateCartItem(offerId, quantity));
+      setCart(await patientService.updateCartItem(offerId, quantity));
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -44,7 +44,7 @@ export default function CartClient() {
   const removeItem = async (offerId) => {
     setBusyOffer(offerId);
     try {
-      setCart(await mockPatientService.removeCartItem(offerId));
+      setCart(await patientService.removeCartItem(offerId));
       toast.success("تم حذف الدواء من السلة");
     } catch (error) {
       toast.error(error.message);
@@ -56,14 +56,15 @@ export default function CartClient() {
   const clearCart = async () => {
     if (!confirm("هل تريد إفراغ السلة بالكامل؟")) return;
     try {
-      setCart(await mockPatientService.clearCart());
+      setCart(await patientService.clearCart());
       toast.success("تم إفراغ السلة");
     } catch (error) {
       toast.error(error.message);
     }
   };
 
-  if (loading) return <CartSkeleton />;
+  if (loading) return <LoadingState message="جاري تحميل السلة..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -85,7 +86,7 @@ export default function CartClient() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy">سلة المشتريات</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{n(cart.count)} قطعة من {pharmacy?.name || "صيدلية تجريبية"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{n(cart.count)} قطعة من {pharmacy?.name || cart.pharmacy?.name || "الصيدلية المختارة"}</p>
         </div>
         <Button variant="outline" onClick={clearCart} className="gap-2 text-destructive">
           <Trash2 className="size-4" /> إفراغ السلة
@@ -122,7 +123,7 @@ export default function CartClient() {
                     <button
                       type="button"
                       aria-label="زيادة الكمية"
-                      disabled={busyOffer === offer.id || quantity >= 3}
+                      disabled={busyOffer === offer.id || quantity >= Math.max(1, offer.availableQuantity)}
                       onClick={() => changeQuantity(offer.id, quantity + 1)}
                       className="grid size-9 place-items-center text-muted-foreground disabled:opacity-40"
                     >
@@ -157,20 +158,11 @@ export default function CartClient() {
             </CardContent>
           </Card>
           <div className="space-y-2 rounded-xl bg-muted/50 p-4 text-xs text-muted-foreground">
-            <p className="flex items-center gap-2"><Truck className="size-4 text-teal" /> التوصيل من صيدلية واحدة فقط في هذه النسخة التجريبية.</p>
-            <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-teal" /> الدفع عند الاستلام متاح، ولا تتم أي عملية دفع حقيقية.</p>
+            <p className="flex items-center gap-2"><Truck className="size-4 text-teal" /> التوصيل من صيدلية واحدة فقط في كل طلب.</p>
+            <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-teal" /> الدفع عند الاستلام أو بالبطاقة مع المندوب.</p>
           </div>
         </aside>
       </div>
-    </div>
-  );
-}
-
-function CartSkeleton() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-9 w-56" />
-      {[0, 1, 2].map((item) => <Skeleton key={item} className="h-28 w-full" />)}
     </div>
   );
 }

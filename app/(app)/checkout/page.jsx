@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { CheckoutScreen } from "@/components/checkout-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "إتمام الطلب — MAROS",
-  description: "راجع الطلب والعنوان وطريقة الدفع قبل التأكيد.",
-};
-
+/** Checkout page — redirects to patient checkout. */
 export default function CheckoutPage() {
-  return (
-    <PatientGuard>
-      <CheckoutScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/checkout");
 }

@@ -10,9 +10,10 @@ import { Input } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui";
 import { Logo } from "@/components/maros";
 import { cn } from "@/lib/utils";
-import { mockAuthService } from "@/lib/auth/auth-service";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { getAuthService } from "@/lib/auth";
+import { patientService } from "@/lib/services/patient";
 import { friendlyAuthError, isHttpMode, passwordPolicyOk, passwordStrength } from "@/lib/auth/http-session";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 const STRENGTH_LABELS = ["ضعيفة جدًا", "ضعيفة", "متوسطة", "جيدة", "قوية"];
 
@@ -59,8 +60,8 @@ export default function RegisterForm() {
 
     setLoading(true);
     try {
-      const session = await mockAuthService.register("patient", formData);
-      await mockPatientService.ensureProfileForSession(session);
+      const session = await getAuthService().register("patient", formData);
+      await patientService.ensureProfileForSession(session);
       toast.success("تم إنشاء الحساب بنجاح! مرحباً بك.");
       router.push("/patient/dashboard");
       router.refresh();
@@ -113,7 +114,7 @@ export default function RegisterForm() {
               value={formData.email}
               onChange={(e) => handleChange("email", e.target.value)}
               error={errors.email}
-              placeholder="patient@demo.maro"
+              placeholder={isDemoEnabled() ? "patient@demo.maro" : "name@example.com"}
               leftIcon={<Mail className="size-4" />}
               autoComplete="email"
               required

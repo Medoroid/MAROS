@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/maros";
-import { mockAuthService } from "@/lib/auth/auth-service";
+import { getAuthService } from "@/lib/auth";
 import { isHttpMode, routeForRole } from "@/lib/auth/http-session";
 
 export function PatientGuard({ children }) {
@@ -13,7 +13,7 @@ export function PatientGuard({ children }) {
 
   useEffect(() => {
     let active = true;
-    mockAuthService
+    getAuthService()
       .getCurrentUser()
       .then((session) => {
         if (!active) return;

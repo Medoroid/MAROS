@@ -1,17 +1,27 @@
 // MARO Platform - Patient API Service
-// Wraps backend patient endpoints: profile, addresses, favorites, notifications.
+// Wraps backend patient endpoints: profile, addresses, favorites, notifications,
+// cart, search history and discount codes.
 
 import { api } from "@/lib/api/client";
 import type {
   AddressCreateRequest,
   AddressResponse,
   AddressesResponse,
+  CartAddRequest,
+  CartResponse,
+  CartUpdateRequest,
+  DiscountApplyRequest,
+  DiscountApplyResponse,
   NotificationsResponse,
   NotificationResponse,
+  PaginatedResponse,
+  Pharmacy,
   PatientProfileResponse,
   SavedMedicineCreateRequest,
   SavedMedicineResponse,
   SavedMedicinesResponse,
+  SearchHistoryCreateRequest,
+  SearchHistoryResponse,
 } from "@/types/api";
 
 export const patientService = {
@@ -96,5 +106,69 @@ export const patientService = {
 
   async markAllNotificationsRead(): Promise<{ updated: number }> {
     return api.post<{ updated: number }>("/patient/notifications/read-all", {});
+  },
+
+  // ---------------------------------------------------------------------------
+  // Cart (server-side, per patient)
+  // ---------------------------------------------------------------------------
+
+  async getCart(): Promise<CartResponse> {
+    return api.get<CartResponse>("/patient/cart");
+  },
+
+  async addToCart(data: CartAddRequest): Promise<CartResponse> {
+    return api.post<CartResponse>("/patient/cart", data);
+  },
+
+  async updateCartItem(data: CartUpdateRequest): Promise<CartResponse> {
+    return api.patch<CartResponse>("/patient/cart", data);
+  },
+
+  async clearCart(): Promise<void> {
+    return api.delete<void>("/patient/cart");
+  },
+
+  // ---------------------------------------------------------------------------
+  // Search history
+  // ---------------------------------------------------------------------------
+
+  async getSearchHistory(limit?: number): Promise<SearchHistoryResponse> {
+    return api.get<SearchHistoryResponse>("/patient/search-history", { limit });
+  },
+
+  async addSearchHistory(data: SearchHistoryCreateRequest): Promise<SearchHistoryResponse> {
+    return api.post<SearchHistoryResponse>("/patient/search-history", data);
+  },
+
+  async deleteSearchHistory(id: number): Promise<void> {
+    return api.delete<void>(`/patient/search-history/${id}`);
+  },
+
+  async clearSearchHistory(): Promise<void> {
+    return api.delete<void>("/patient/search-history");
+  },
+
+  // ---------------------------------------------------------------------------
+  // Discount codes
+  // ---------------------------------------------------------------------------
+
+  async applyDiscountCode(data: DiscountApplyRequest): Promise<DiscountApplyResponse> {
+    return api.post<DiscountApplyResponse>("/discounts/apply", data);
+  },
+
+  // ---------------------------------------------------------------------------
+  // Pharmacies (public catalog)
+  // ---------------------------------------------------------------------------
+
+  async getPharmacies(params?: {
+    lat?: number;
+    lng?: number;
+    radiusKm?: number;
+    sort?: "nearest" | "farthest";
+    city?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Pharmacy>> {
+    return api.get<PaginatedResponse<Pharmacy>>("/pharmacies", params);
   },
 };

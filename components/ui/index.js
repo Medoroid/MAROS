@@ -24,6 +24,7 @@ export { Avatar, AvatarGroup } from "./Avatar";
 export { Breadcrumb, BreadcrumbItem, useBreadcrumb } from "./Breadcrumb";
 export { Pagination, SimplePagination } from "./Pagination";
 export { EmptyState, EmptyStateCard } from "./EmptyState";
+export { LoadingState, ErrorState } from "./FeedbackState";
 export {
   Skeleton,
   SkeletonText,

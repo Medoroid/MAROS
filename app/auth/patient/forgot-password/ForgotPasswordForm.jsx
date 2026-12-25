@@ -8,11 +8,13 @@ import { Button } from "@/components/ui";
 import { Input } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui";
 import { Logo } from "@/components/maros";
-import { mockAuthService } from "@/lib/auth/auth-service";
+import { getAuthService } from "@/lib/auth";
 import { forgotPassword, friendlyAuthError, isHttpMode } from "@/lib/auth/http-session";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 export default function ForgotPasswordForm() {
   const httpMode = isHttpMode();
+  const demoEnabled = isDemoEnabled();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,7 +36,7 @@ export default function ForgotPasswordForm() {
         setSent(true);
         toast.success("تم استلام طلب إعادة التعيين");
       } else {
-        await mockAuthService.resetPassword(email.trim());
+        await getAuthService().resetPassword(email.trim());
         setSent(true);
         toast.success("تم تسجيل طلب إعادة التعيين التجريبي");
       }
@@ -68,7 +70,7 @@ export default function ForgotPasswordForm() {
                 {httpMode
                   ? "تم استلام الطلب. إذا كان البريد مسجلاً لدينا فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور."
                   : "تم تسجيل الطلب. استخدم الحساب التجريبي "}
-                {!httpMode && (
+                {!httpMode && demoEnabled && (
                   <>
                     <span dir="ltr" className="font-semibold text-navy">patient@demo.maro</span> وكلمة المرور{" "}
                     <span dir="ltr" className="font-semibold text-navy">demo1234</span>.
@@ -87,7 +89,7 @@ export default function ForgotPasswordForm() {
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4" noValidate>
-              <Input label="البريد الإلكتروني" type="email" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} error={error} placeholder={httpMode ? "name@example.com" : "patient@demo.maro"} leftIcon={<Mail className="size-4" />} autoComplete="email" required />
+              <Input label="البريد الإلكتروني" type="email" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} error={error} placeholder={httpMode || !demoEnabled ? "name@example.com" : "patient@demo.maro"} leftIcon={<Mail className="size-4" />} autoComplete="email" required />
               <Button type="submit" className="w-full" disabled={loading}>{loading ? "جارٍ الإرسال…" : "إرسال رابط إعادة التعيين"}</Button>
               <Button variant="ghost" className="w-full gap-2" asChild><Link href="/auth/patient/login"><ArrowLeft className="size-4" /> رجوع لتسجيل الدخول</Link></Button>
             </form>

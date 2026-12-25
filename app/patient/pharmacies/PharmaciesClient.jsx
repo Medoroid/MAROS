@@ -3,14 +3,12 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Building2, Clock, MapPin, Search, Star, Truck, Map, List, Filter } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
-import { Badge, EmptyState, Skeleton, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui";
-import { egp } from "@/lib/data";
-import { patientService } from "@/lib/services/patient";
+import { Badge, EmptyState, ErrorState, LoadingState, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui";
+import { egp, nDecimal, patientService } from "@/lib/services/patient";
 import { useUserLocation, formatDistance } from "@/hooks/useUserLocation";
-import { PharmacyMap, PharmacyMapSkeleton } from "@/components/patient/PharmacyMap";
+import { PharmacyMap } from "@/components/patient/PharmacyMap";
 
 export default function PharmaciesClient() {
   const [pharmacies, setPharmacies] = useState([]);
@@ -18,6 +16,7 @@ export default function PharmaciesClient() {
   const [openOnly, setOpenOnly] = useState(false);
   const [cityFilter, setCityFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState("list"); // "list" | "map"
   const [selectedPharmacyId, setSelectedPharmacyId] = useState(null);
 
@@ -28,39 +27,28 @@ export default function PharmaciesClient() {
 
   const loadPharmacies = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
-      // Use backend API with user location if available
-      const params = {};
-      if (userLocation) {
-        params.lat = userLocation.lat;
-        params.lng = userLocation.lng;
-        params.radiusKm = 50;
-        params.sort = "nearest";
-      }
-      if (cityFilter) {
-        params.city = cityFilter;
-      }
-      
-      const response = await patientService.searchPharmacies(query, { 
+      const response = await patientService.searchPharmacies(query, {
         area: cityFilter,
         lat: userLocation?.lat,
         lng: userLocation?.lng,
+        radiusKm: userLocation ? 50 : undefined,
+        sort: userLocation ? "nearest" : undefined,
       });
-      
-      // Add distance calculation for each pharmacy
+
       const pharmaciesWithDistance = response.map((pharmacy) => ({
         ...pharmacy,
-        distanceKm: userLocation && pharmacy.lat && pharmacy.lng 
+        distanceKm: userLocation && pharmacy.lat && pharmacy.lng
           ? formatDistance(
               calculateDistance(userLocation.lat, userLocation.lng, pharmacy.lat, pharmacy.lng)
             )
           : "—",
       }));
-      
+
       setPharmacies(pharmaciesWithDistance);
     } catch (error) {
-      console.error("Failed to load pharmacies:", error);
-      toast.error("تعذر تحميل الصيدليات");
+      setLoadError(error.message || "تعذر تحميل الصيدليات");
       setPharmacies([]);
     } finally {
       setLoading(false);
@@ -89,19 +77,8 @@ export default function PharmaciesClient() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <PharmacyMapSkeleton height="500px" />
-        <div className="space-y-4">
-          <Skeleton className="h-9 w-52" />
-          <div className="grid gap-4 md:grid-cols-2">
-            {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-48" />)}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState message="جاري تحميل الصيدليات..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={loadPharmacies} />;
 
   return (
     <div className="space-y-6">
@@ -207,18 +184,22 @@ export default function PharmaciesClient() {
                       </Badge>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Star className="size-3.5 text-warning" /> {pharmacy.rating?.toFixed(1) || "4.5"}
-                      </span>
+                      {pharmacy.rating > 0 && (
+                        <span className="flex items-center gap-1">
+                          <Star className="size-3.5 text-warning" /> {nDecimal(pharmacy.rating)}
+                        </span>
+                      )}
                       <span className="flex items-center gap-1">
                         <MapPin className="size-3.5" /> {pharmacy.distanceKm}
                       </span>
                       <span className="flex items-center gap-1">
-                        <Truck className="size-3.5" /> {egp(pharmacy.deliveryFee)} توصيل
+                        <Truck className="size-3.5" /> {egp(pharmacy.deliveryFee || 0)} توصيل
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="size-3.5" /> {pharmacy.etaMin?.[0]}-{pharmacy.etaMin?.[1]} د
-                      </span>
+                      {pharmacy.etaMin && (
+                        <span className="flex items-center gap-1">
+                          <Clock className="size-3.5" /> {pharmacy.etaMin[0]}-{pharmacy.etaMin[1]} د
+                        </span>
+                      )}
                     </div>
                     <div className="flex gap-2 mt-auto">
                       <Button variant="outline" className="flex-1" asChild>

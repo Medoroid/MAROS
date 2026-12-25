@@ -11,7 +11,7 @@ test("patient portal guards private routes", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.goto("/patient/orders");
-  await expect(page).toHaveURL(/\/auth\/patient\/login\?next=/);
+  await expect(page).toHaveURL(/\/login\?next=/);
 });
 
 test("patient creates an order that reaches the pharmacist incoming queue", async ({ page }) => {

@@ -5,7 +5,7 @@ import { Pill, Clock, Truck, Star } from "lucide-react";
 import { Button } from "@/components/ui";
 import { Badge, StockBadge, RxBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { egp } from "@/lib/data";
+import { egp } from "@/lib/services/patient";
 
 /**
  * Pharmacy Product Card
@@ -14,8 +14,8 @@ import { egp } from "@/lib/data";
 export function PharmacyProductCard({ offer, pharmacy }) {
   const medicine = offer?.medicine;
   const isRx = medicine?.requiresPrescription;
-  const isAvailable = offer?.stock !== "out_of_stock" && offer?.stock !== "out";
-  const isLowStock = offer?.stock === "low_stock" || offer?.stock === "low";
+  const isAvailable = offer?.availability !== "out_of_stock";
+  const isLowStock = offer?.availability === "low_stock";
   const discount = offer?.discountPercentage || 0;
 
   return (
@@ -44,10 +44,10 @@ export function PharmacyProductCard({ offer, pharmacy }) {
             {medicine?.strength && <span>{medicine.strength}</span>}
             {medicine?.strength && medicine?.form && <span>•</span>}
             {medicine?.form && <span>{medicine.form}</span>}
-            {medicine?.pack && (
+            {medicine?.packSize && (
               <>
                 <span>•</span>
-                <span>{medicine.pack}</span>
+                <span>{medicine.packSize}</span>
               </>
             )}
           </div>
@@ -66,17 +66,15 @@ export function PharmacyProductCard({ offer, pharmacy }) {
                 </Badge>
               )}
             </div>
-            <StockBadge stock={offer?.stock || "in_stock"} />
+            <StockBadge stock={offer?.availability || "in_stock"} />
           </div>
 
-          {isAvailable && (
+          {!isAvailable && (
             <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <svg className="size-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>
-                غير متوفر للتوصيل المباشر من هذه الصيدلية
-              </span>
+              <span>غير متوفر حالياً في هذه الصيدلية</span>
             </div>
           )}
         </div>

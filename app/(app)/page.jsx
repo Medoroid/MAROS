@@ -1,10 +1,6 @@
-import { HomeScreen } from "@/components/home-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "اطلب دواءك لحد البيت — MAROS",
-  description: "ابحث عن دوائك، قارن عروض الصيدليات القريبة، واطلب التوصيل وتابعه خطوة بخطوة.",
-};
-
+/** Root page — redirects to patient dashboard. */
 export default function HomePage() {
-  return <HomeScreen />;
+  redirect("/patient/dashboard");
 }

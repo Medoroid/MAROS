@@ -1,5 +1,6 @@
 "use client";
 
+import { patientService } from "@/lib/services/patient";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,17 +11,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Switch } from "@/components/ui";
 import { Select } from "@/components/ui";
 import { Badge } from "@/components/ui";
+import { ErrorState, LoadingState } from "@/components/ui";
 import { Avatar } from "@/components/ui";
-import { Skeleton } from "@/components/ui";
-import { mockPatientService } from "@/services/mock/patient.service";
-import { mockAuthService } from "@/lib/auth/auth-service";
+import { getAuthService } from "@/lib/auth";
 import { ChangePasswordCard } from "@/components/change-password-card";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getDataMode } from "@/lib/auth/data-mode";
 import { cn } from "@/lib/utils";
 
 export default function SettingsClient() {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState("general");
   const [settings, setSettings] = useState({
     notifications: {
@@ -46,8 +49,8 @@ export default function SettingsClient() {
   const loadProfile = async () => {
     setLoading(true);
     try {
-      const auth = await mockAuthService.getCurrentUser();
-      const patient = await mockPatientService.getProfile();
+      const auth = await getAuthService().getCurrentUser();
+      const patient = await patientService.getProfile();
       setProfile({ ...auth, ...patient });
       if (patient?.preferences) {
         setSettings((prev) => ({
@@ -57,7 +60,7 @@ export default function SettingsClient() {
         }));
       }
     } catch (error) {
-      console.error("Error loading profile:", error);
+      setLoadError(error.message || "تعذر تحميل الإعدادات");
     } finally {
       setLoading(false);
     }
@@ -69,13 +72,17 @@ export default function SettingsClient() {
   }, []);
 
   const handleSettingChange = async (category, key, value) => {
+    if (getDataMode() === "http") {
+      toast.info("تفضيلات الواجهة غير مدعومة بعد في الخدمة الفعلية.");
+      return;
+    }
     const next = {
       ...settings,
       [category]: { ...settings[category], [key]: value },
     };
     setSettings(next);
     try {
-      await mockPatientService.updateProfile({ preferences: next });
+      await patientService.updateProfile({ preferences: next });
       toast.success("تم حفظ الإعداد");
     } catch (error) {
       toast.error(error.message || "تعذر حفظ الإعداد");
@@ -85,7 +92,7 @@ export default function SettingsClient() {
   const handleResetData = async () => {
     if (confirm("هل أنت متأكد من إعادة تعيين جميع البيانات التجريبية؟ هذا الإجراء لا يمكن التراجع عنه.")) {
       try {
-        await mockPatientService.resetDemoData();
+        await patientService.resetDemoData();
         toast.success("تم إعادة تعيين البيانات التجريبية");
         setTimeout(() => window.location.reload(), 700);
       } catch (error) {
@@ -95,14 +102,15 @@ export default function SettingsClient() {
   };
 
   const handleLogout = async () => {
-    await mockAuthService.logout();
+    await getAuthService().logout();
     toast.success("تم تسجيل الخروج");
     router.push("/auth/patient/login");
   };
 
   if (loading) {
-    return <SettingsSkeleton />;
+    return <LoadingState message="جاري تحميل الإعدادات..." />;
   }
+  if (loadError) return <ErrorState message={loadError} onRetry={loadProfile} />;
 
   return (
     <div className="space-y-6">
@@ -113,7 +121,7 @@ export default function SettingsClient() {
           <p className="text-sm text-muted-foreground mt-1">إدارة تفضيلات حسابك وتطبيقك</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="teal" size="sm">حساب تجريبي</Badge>
+          {isDemoEnabled() && getDataMode() === "mock" && <Badge variant="teal" size="sm">حساب تجريبي</Badge>}
         </div>
       </div>
 
@@ -328,26 +336,28 @@ function DataSettings({ onReset, onLogout }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="p-4 bg-teal/5 border border-teal/20 rounded-xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="font-semibold text-navy">إعادة تعيين البيانات التجريبية</h4>
-              <p className="text-sm text-muted-foreground mt-1">
-                سيؤدي هذا إلى مسح جميع بياناتك التجريبية (السجل، المفضلة، السلة، الإشعارات) وإعادة تعيينها للبيانات الافتراضية.
-              </p>
+        {isDemoEnabled() && getDataMode() === "mock" && (
+          <div className="p-4 bg-teal/5 border border-teal/20 rounded-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-semibold text-navy">إعادة تعيين البيانات التجريبية</h4>
+                <p className="text-sm text-muted-foreground mt-1">
+                  سيؤدي هذا إلى مسح جميع بياناتك التجريبية (السجل، المفضلة، السلة، الإشعارات) وإعادة تعيينها للبيانات الافتراضية.
+                </p>
+              </div>
+              <Button variant="outline" onClick={onReset} className="gap-2">
+                <RefreshCw className="size-4" />
+                إعادة التعيين
+              </Button>
             </div>
-            <Button variant="outline" onClick={onReset} className="gap-2">
-              <RefreshCw className="size-4" />
-              إعادة التعيين
-            </Button>
           </div>
-        </div>
+        )}
         <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-xl">
           <div className="flex items-center justify-between">
             <div>
               <h4 className="font-semibold text-destructive">تسجيل الخروج</h4>
               <p className="text-sm text-muted-foreground mt-1">
-                سيتم تسجيل خروجك من الحساب التجريبي. يمكنك تسجيل الدخول مرة أخرى في أي وقت.
+                سيتم تسجيل خروجك من حسابك. يمكنك تسجيل الدخول مرة أخرى في أي وقت.
               </p>
             </div>
             <Button variant="destructive" onClick={onLogout} className="gap-2">
@@ -378,23 +388,3 @@ function SettingRow({ label, description, value, onChange, disabled }) {
   );
 }
 
-function SettingsSkeleton() {
-  return (
-    <div className="space-y-6 animate-pulse">
-      <Card>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-10 w-1/3" />
-          <Skeleton className="h-10 w-1/4" />
-          <Skeleton className="h-10 w-1/4" />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}

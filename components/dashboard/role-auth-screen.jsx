@@ -10,6 +10,9 @@ import { DashButton, DashField, DashInput, DashNotice } from "./ui";
 import { getDemoAccountsForMode, getRoleSession, loginRole, safeRedirect } from "@/lib/auth/role-session";
 import { friendlyAuthError, forgotPassword, isHttpMode, routeForRole } from "@/lib/auth/http-session";
 import { GoogleLoginButton } from "@/components/google-login-button";
+import { DemoButtons } from "@/components/auth/DemoButtons";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getGoogleOAuthLandingUrl } from "@/lib/auth/url";
 
 function RoleAuthScreenInner({
   scope,
@@ -28,7 +31,8 @@ function RoleAuthScreenInner({
   const searchParams = useSearchParams();
   const { tr } = useDashboardLocale();
   const httpMode = isHttpMode();
-  const accounts = getDemoAccountsForMode(scope);
+  const demoEnabled = isDemoEnabled();
+  const accounts = demoEnabled ? getDemoAccountsForMode(scope) : [];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -132,7 +136,7 @@ function RoleAuthScreenInner({
                   name="email"
                   dir="ltr"
                   autoComplete="username"
-                  placeholder={accounts[0]?.email ?? "demo@demo.maro"}
+                  placeholder={accounts[0]?.email ?? "name@example.com"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -158,40 +162,18 @@ function RoleAuthScreenInner({
                 </p>
               )}
               {!isForgot && (
-                <div className="space-y-1.5 rounded border bg-muted/30 p-2" aria-label={tr("حسابات العرض التجريبي", "Demo accounts")}>
-                  <p className="text-[10px] font-bold text-muted-foreground">{tr("حسابات العرض التجريبي", "Demo accounts")}</p>
-                  {accounts.map((account) => (
-                    <button
-                      key={account.email}
-                      type="button"
-                      onClick={() => {
-                        setEmail(account.email);
-                        setPassword(account.password);
-                        setError(null);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-start text-[11px] hover:bg-card"
-                    >
-                      <span>
-                        <span className="block font-bold text-navy">{tr(account.title, account.titleEn ?? account.title)}</span>
-                        <span className="block text-muted-foreground" dir="ltr">{account.email}</span>
-                      </span>
-                      <span className="rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground">{tr("تعبئة", "Fill")}</span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const first = accounts[0];
-                      if (!first) return;
-                      setEmail(first.email);
-                      setPassword(first.password);
-                      setError(null);
-                    }}
-                    className="mt-1 text-[11px] font-bold text-brand-blue hover:underline"
-                  >
-                    {tr("تعبئة بيانات العرض التجريبي", "Fill demo credentials")}
-                  </button>
-                </div>
+                <DemoButtons
+                  accounts={accounts}
+                  onFill={(account) => {
+                    setEmail(account.email);
+                    setPassword(account.password);
+                    setError(null);
+                  }}
+                  title={tr("حسابات العرض التجريبي", "Demo accounts")}
+                  buttonLabel={tr("تعبئة بيانات العرض التجريبي", "Fill demo credentials")}
+                  translate={tr}
+                  showAccountList
+                />
               )}
               <DashButton type="submit" disabled={busy} className="h-11 w-full">
                 {busy ? (
@@ -213,7 +195,7 @@ function RoleAuthScreenInner({
                       <span className="bg-card px-2">أو استمر مع</span>
                     </div>
                   </div>
-                  <GoogleLoginButton portal={scope === "admin" ? "admin" : scope} redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+                  <GoogleLoginButton portal={scope === "admin" ? "admin" : scope} redirect={getGoogleOAuthLandingUrl()} size="md" />
                 </div>
               )}
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -251,7 +233,7 @@ function RoleAuthScreenInner({
                     "These credentials are demo-only and grant no production access. The session is isolated to this portal scope.",
                   )}
             </p>
-            {accounts.length > 0 && (
+            {demoEnabled && accounts.length > 0 && (
               <p dir="ltr" className="rounded bg-muted px-2 py-1.5 text-start font-brand">
                 {accounts.map((a) => a.email).join(" / ")} · demo1234
               </p>

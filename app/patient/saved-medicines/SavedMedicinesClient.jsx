@@ -3,18 +3,16 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, Trash2, Bell, BellOff, Tag, MapPin, Pill, Search, Filter, X, Grid, List } from "lucide-react";
+import { Trash2, Bell, BellOff, Search, X, Grid, List } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Select } from "@/components/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { Badge, StockBadge, RxBadge, CategoryBadge } from "@/components/ui";
+import { Card, CardContent } from "@/components/ui";
+import { Badge, RxBadge, CategoryBadge } from "@/components/ui";
 import { MedicineThumb } from "@/components/maros";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { n, egp } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
-import { getMedicine, getPharmacyOffersForMedicine } from "@/data/mock";
+import { n, egp, patientService } from "@/lib/services/patient";
 
 const categories = [
   { id: "pain", label: "مسكنات" },
@@ -34,6 +32,7 @@ export default function SavedMedicinesClient() {
   const router = useRouter();
   const [savedMeds, setSavedMeds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [viewMode, setViewMode] = useState("grid");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -41,11 +40,10 @@ export default function SavedMedicinesClient() {
   const loadSavedMeds = async () => {
     setLoading(true);
     try {
-      const saved = await mockPatientService.getSavedMedicines();
+      const saved = await patientService.getSavedMedicines();
       setSavedMeds(saved);
     } catch (error) {
-      console.error("Error loading saved medicines:", error);
-      toast.error("فشل تحميل الأدوية المحفوظة");
+      setLoadError(error.message || "فشل تحميل الأدوية المحفوظة");
     } finally {
       setLoading(false);
     }
@@ -58,7 +56,7 @@ export default function SavedMedicinesClient() {
 
   const removeSaved = async (medicineId) => {
     try {
-      await mockPatientService.unsaveMedicine(medicineId);
+      await patientService.unsaveMedicine(medicineId);
       setSavedMeds(prev => prev.filter(s => s.medicineId !== medicineId));
       toast.success("تم إزالة الدواء من المحفوظات");
     } catch (error) {
@@ -68,7 +66,7 @@ export default function SavedMedicinesClient() {
 
   const togglePriceAlert = async (medicineId, currentAlert) => {
     try {
-      await mockPatientService.updateSavedMedicine(medicineId, { priceAlert: !currentAlert });
+      await patientService.updateSavedMedicine(medicineId, { priceAlert: !currentAlert });
       toast.success(currentAlert ? "تم تعطيل تنبيه السعر" : "تم تفعيل تنبيه السعر");
       setSavedMeds(prev => prev.map(s => 
         s.medicineId === medicineId ? { ...s, priceAlert: !currentAlert } : s
@@ -92,7 +90,11 @@ export default function SavedMedicinesClient() {
     });
 
   if (loading) {
-    return <SavedMedicinesSkeleton />;
+    return <LoadingState message="جاري تحميل الأدوية المحفوظة..." />;
+  }
+
+  if (loadError) {
+    return <ErrorState message={loadError} onRetry={loadSavedMeds} />;
   }
 
   return (
@@ -102,7 +104,7 @@ export default function SavedMedicinesClient() {
         <div>
           <h1 className="text-2xl font-bold text-navy">أدوائي المحفوظة</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {savedMeds.length} دواء محفوظ {filteredMeds.length !== savedMeds.length && `— ${filteredMeds.length} بعد التصفية`}
+            {n(savedMeds.length)} دواء محفوظ {filteredMeds.length !== savedMeds.length && `— ${n(filteredMeds.length)} بعد التصفية`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -176,13 +178,9 @@ export default function SavedMedicinesClient() {
 }
 
 function SavedMedicineCard({ saved, onRemove, onToggleAlert }) {
-  const medicine = saved.medicine || getMedicine(saved.medicineId);
+  const medicine = saved.medicine;
   if (!medicine) return null;
-
-  const offers = getPharmacyOffersForMedicine(medicine.id);
-  const availableOffers = offers.filter(o => o.availability !== "out_of_stock");
-  const bestPrice = availableOffers.length > 0 ? Math.min(...availableOffers.map(o => o.effectivePrice)) : null;
-  const bestDiscount = offers.length > 0 ? Math.max(0, ...offers.map(o => o.discountPercentage || 0)) : 0;
+  const referencePrice = medicine.price ?? medicine.referencePriceEgp ?? null;
 
   return (
     <Card className="h-full transition-shadow hover:shadow-lg">
@@ -207,8 +205,7 @@ function SavedMedicineCard({ saved, onRemove, onToggleAlert }) {
             <p className="text-xs text-muted-foreground/70">{medicine.strength} • {medicine.form}</p>
             <div className="flex items-center gap-2 flex-wrap">
               <CategoryBadge category={medicine.category} />
-              {bestPrice && <span className="text-sm font-bold text-teal">{egp(bestPrice)}</span>}
-              {bestDiscount > 0 && <Badge variant="warning" size="sm">خصم {bestDiscount}%</Badge>}
+              {referencePrice && <span className="text-sm font-bold text-teal">{egp(referencePrice)}</span>}
             </div>
           </div>
         </div>
@@ -224,12 +221,9 @@ function SavedMedicineCard({ saved, onRemove, onToggleAlert }) {
 }
 
 function SavedMedicineListItem({ saved, onRemove, onToggleAlert }) {
-  const medicine = saved.medicine || getMedicine(saved.medicineId);
+  const medicine = saved.medicine;
   if (!medicine) return null;
-
-  const offers = getPharmacyOffersForMedicine(medicine.id);
-  const availableOffers = offers.filter(o => o.availability !== "out_of_stock");
-  const bestPrice = availableOffers.length > 0 ? Math.min(...availableOffers.map(o => o.effectivePrice)) : null;
+  const referencePrice = medicine.price ?? medicine.referencePriceEgp ?? null;
 
   return (
     <Card className="p-3">
@@ -252,7 +246,7 @@ function SavedMedicineListItem({ saved, onRemove, onToggleAlert }) {
           <p className="text-sm text-muted-foreground truncate">{medicine.activeIngredient} • {medicine.strength}</p>
           <div className="flex items-center gap-2">
             <CategoryBadge category={medicine.category} />
-            {bestPrice && <span className="font-bold text-teal">{egp(bestPrice)}</span>}
+            {referencePrice && <span className="font-bold text-teal">{egp(referencePrice)}</span>}
           </div>
         </div>
         <Button asChild variant="outline" size="sm">
@@ -263,32 +257,3 @@ function SavedMedicineListItem({ saved, onRemove, onToggleAlert }) {
   );
 }
 
-function SavedMedicinesSkeleton() {
-  return (
-    <div className="space-y-6 animate-pulse">
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-3">
-            <Skeleton className="h-10 w-1/2" />
-            <Skeleton className="h-10 w-40" />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {[...Array(8)].map((_, i) => (
-          <Card key={i} className="p-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <Skeleton className="size-14 rounded-md" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-5 w-24 rounded" />
-              </div>
-            </div>
-            <Skeleton className="h-10 w-full" />
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}

@@ -1,15 +1,6 @@
-import { PatientGuard } from "@/components/patient/PatientGuard";
-import { OrdersScreen } from "@/components/orders-screen";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "طلباتي — MAROS",
-  description: "كل طلباتك السابقة والحالية، مع التتبع وإعادة الطلب.",
-};
-
+/** Orders page — redirects to patient orders. */
 export default function OrdersPage() {
-  return (
-    <PatientGuard>
-      <OrdersScreen />
-    </PatientGuard>
-  );
+  redirect("/patient/orders");
 }

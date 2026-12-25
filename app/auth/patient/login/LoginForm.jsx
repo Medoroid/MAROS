@@ -10,10 +10,13 @@ import { Input } from "@/components/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui";
 import { Logo } from "@/components/maros";
 import { cn } from "@/lib/utils";
-import { mockAuthService } from "@/lib/auth/auth-service";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { getAuthService } from "@/lib/auth";
+import { patientService } from "@/lib/services/patient";
 import { friendlyAuthError, isHttpMode, routeForRole } from "@/lib/auth/http-session";
 import { GoogleLoginButton } from "@/components/google-login-button";
+import { DemoButtons } from "@/components/auth/DemoButtons";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getGoogleOAuthLandingUrl } from "@/lib/auth/url";
 
 const DEMO_CREDS = {
   email: "patient@demo.maro",
@@ -44,9 +47,11 @@ export default function LoginForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const fillDemo = () => {
-    setEmail(DEMO_CREDS.email);
-    setPassword(DEMO_CREDS.password);
+  const demoEnabled = isDemoEnabled();
+
+  const fillDemo = (account) => {
+    setEmail(account?.email || DEMO_CREDS.email);
+    setPassword(account?.password || DEMO_CREDS.password);
     setFilled(true);
     setErrors({});
   };
@@ -57,11 +62,10 @@ export default function LoginForm() {
 
     setLoading(true);
     try {
-      const session = await mockAuthService.login("patient", email, password);
+      const session = await getAuthService().login("patient", email, password);
       if (session.role === "patient") {
-        // Seed/refresh the local patient profile for this account (patient
-        // business APIs do not exist yet — documented mock fallback).
-        await mockPatientService.ensureProfileForSession(session);
+        // Refresh the patient profile from the backend after login.
+        await patientService.ensureProfileForSession(session);
       }
       if (httpMode) {
         // The backend decides the real role — an admin signing in here is
@@ -101,18 +105,13 @@ export default function LoginForm() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="rounded-lg bg-teal/10 border border-teal/20 p-4">
-            <div className="flex items-center gap-2 text-teal mb-2">
-              <span className="size-5">✓</span>
-              <span className="font-semibold">حساب تجريبي جاهز</span>
-            </div>
-            <p className="text-sm text-teal/80 mb-3">
-              اضغط الزر أدناه لملء بيانات الدخول التجريبية تلقائياً
-            </p>
-            <Button variant="outline" className="w-full" onClick={fillDemo} disabled={loading}>
-              ملء البيانات التجريبية
-            </Button>
-          </div>
+          <DemoButtons
+            accounts={[{ email: DEMO_CREDS.email, password: DEMO_CREDS.password }]}
+            onFill={fillDemo}
+            title="حساب تجريبي جاهز"
+            description="اضغط الزر أدناه لملء بيانات الدخول التجريبية تلقائياً"
+            buttonLabel="ملء البيانات التجريبية"
+          />
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -130,7 +129,7 @@ export default function LoginForm() {
               value={email}
               onChange={(e) => { setEmail(e.target.value); setErrors((prev) => ({ ...prev, email: undefined })); }}
               error={errors.email}
-              placeholder="patient@demo.maro"
+              placeholder={demoEnabled ? "patient@demo.maro" : "name@example.com"}
               leftIcon={<Mail className="size-4" />}
               autoComplete="email"
               required
@@ -183,7 +182,7 @@ export default function LoginForm() {
                     <span className="bg-card px-2">أو استمر مع</span>
                   </div>
                 </div>
-                <GoogleLoginButton portal="patient" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="lg" />
+                <GoogleLoginButton portal="patient" redirect={getGoogleOAuthLandingUrl()} size="lg" />
               </div>
             )}
           </form>
@@ -208,7 +207,7 @@ export default function LoginForm() {
         </CardContent>
       </Card>
 
-      {filled && (
+      {filled && demoEnabled && (
         <div className="rounded-lg bg-muted/50 border border-border p-4 text-sm">
           <p className="font-semibold text-navy mb-2">بيانات الدخول التجريبية:</p>
           <div className="grid gap-2 text-muted-foreground font-mono text-xs">
@@ -224,9 +223,11 @@ export default function LoginForm() {
         </div>
       )}
 
-      <p className="text-center text-xs text-muted-foreground/70">
-        نسخة تجريبية — جميع البيانات وهمية ولأغراض العرض فقط
-      </p>
+      {demoEnabled && (
+        <p className="text-center text-xs text-muted-foreground/70">
+          نسخة تجريبية — جميع البيانات وهمية ولأغراض العرض فقط
+        </p>
+      )}
     </div>
   );
 }

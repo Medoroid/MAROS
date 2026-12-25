@@ -3,6 +3,7 @@
 
 import { api } from "@/lib/api/client";
 import type {
+  OrderCheckoutRequest,
   OrderCreateRequest,
   OrderResponse,
   PatientOrdersResponse,
@@ -32,6 +33,14 @@ export const ordersService = {
   },
 
   /**
+   * Paginated patient orders
+   * GET /api/patient/orders?page=&limit=
+   */
+  async getPatientOrders(params?: { page?: number; limit?: number }): Promise<PatientOrdersResponse> {
+    return api.get<PatientOrdersResponse>("/patient/orders", params);
+  },
+
+  /**
    * Get order details by ID
    * GET /api/orders/:id
    */
@@ -40,11 +49,12 @@ export const ordersService = {
   },
 
   /**
-   * Confirm a draft order (checkout) - deducts stock
+   * Confirm a draft order (checkout) - deducts stock, applies address,
+   * payment method, notes, delivery fee and optional discount code.
    * POST /api/orders/:id/checkout
    */
-  async checkoutOrder(id: number): Promise<OrderResponse> {
-    return api.post<OrderResponse>(`/orders/${id}/checkout`, {});
+  async checkoutOrder(id: number, data: OrderCheckoutRequest = {}): Promise<OrderResponse> {
+    return api.post<OrderResponse>(`/orders/${id}/checkout`, data);
   },
 
   /**
@@ -56,11 +66,21 @@ export const ordersService = {
   },
 
   /**
-   * Upload a prescription image URL for an order that requires one
+   * Upload a prescription image URL or data URL for an order
    * POST /api/orders/:id/prescription
    */
   async uploadPrescription(id: number, imageUrl: string): Promise<OrderResponse> {
     return api.post<OrderResponse>(`/orders/${id}/prescription`, { imageUrl });
+  },
+
+  /**
+   * Upload a real prescription image file (multipart, <= 5MB, JPEG/PNG/WebP)
+   * POST /api/orders/:id/prescription/upload
+   */
+  async uploadPrescriptionFile(id: number, file: File | Blob, fieldName = "prescription"): Promise<OrderResponse> {
+    const formData = new FormData();
+    formData.append(fieldName, file);
+    return api.upload<OrderResponse>(`/orders/${id}/prescription/upload`, formData);
   },
 
   // ============================================================================
@@ -75,7 +95,7 @@ export const ordersService = {
     pharmacyId: number,
     filters?: PharmacyOrderFilters
   ): Promise<PharmacyOrdersResponse> {
-    return api.get<PharmacyOrdersResponse>(`/pharmacy/${pharmacyId}/orders`, filters);
+    return api.get<PharmacyOrdersResponse>(`/pharmacy/${pharmacyId}/orders`, { ...filters });
   },
 
   /**

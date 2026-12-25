@@ -7,11 +7,9 @@ import { ArrowLeft, Search, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
-import { Badge, EmptyState, Skeleton } from "@/components/ui";
-import { egp, n } from "@/lib/data";
-import { getPharmacy } from "@/data/mock";
+import { Badge, EmptyState, ErrorState, LoadingState } from "@/components/ui";
+import { egp, n, patientService } from "@/lib/services/patient";
 import { statusMeta } from "@/lib/patient-orders/status";
-import { mockPatientService } from "@/services/mock/patient.service";
 
 const FILTERS = [
   { id: "", label: "الكل" },
@@ -26,13 +24,14 @@ export default function OrdersClient() {
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
-    mockPatientService
+    patientService
       .getOrders({ limit: 100 })
       .then((result) => active && setOrders(result.data))
-      .catch(() => active && toast.error("تعذر تحميل الطلبات"))
+      .catch((error) => active && setLoadError(error.message || "تعذر تحميل الطلبات"))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -40,22 +39,22 @@ export default function OrdersClient() {
   }, []);
 
   const filtered = orders.filter((order) => {
-    if (filter === "active" && !["awaiting_rx", "received", "preparing", "out"].includes(order.status)) return false;
-    if (filter === "delivered" && order.status !== "delivered") return false;
+    if (filter === "active" && !["awaiting_rx", "placed", "received", "preparing", "out"].includes(order.status)) return false;
+    if (filter === "delivered" && !["delivered", "fulfilled"].includes(order.status)) return false;
     if (filter === "cancelled" && !["cancelled", "rejected"].includes(order.status)) return false;
     if (!query.trim()) return true;
-    const pharmacy = getPharmacy(order.pharmacyId);
-    const haystack = `${order.orderNumber} ${pharmacy?.name || ""} ${(order.itemSnapshots || []).map((item) => item.nameAr).join(" ")}`;
+    const haystack = `${order.orderNumber} ${order.pharmacy?.name || ""} ${(order.itemSnapshots || []).map((item) => item.nameAr || item.name || "").join(" ")}`;
     return haystack.toLowerCase().includes(query.trim().toLowerCase());
   });
 
-  if (loading) return <OrdersSkeleton />;
+  if (loading) return <LoadingState message="جاري تحميل طلباتك..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-navy">طلباتي</h1>
-        <p className="mt-1 text-sm text-muted-foreground">تابع طلباتك التجريبية من لحظة الإنشاء حتى التسليم.</p>
+        <p className="mt-1 text-sm text-muted-foreground">تابع طلباتك من لحظة الإنشاء حتى التسليم.</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -88,8 +87,7 @@ export default function OrdersClient() {
         <div className="space-y-3">
           {filtered.map((order) => {
             const meta = statusMeta(order.status);
-            const pharmacy = getPharmacy(order.pharmacyId);
-            const firstItems = (order.itemSnapshots || []).slice(0, 2).map((item) => item.nameAr).join("، ");
+            const firstItems = (order.itemSnapshots || []).slice(0, 2).map((item) => item.nameAr || item.name).join("، ");
             return (
               <Card key={order.id}>
                 <CardContent className="p-4 sm:p-5">
@@ -99,7 +97,7 @@ export default function OrdersClient() {
                         <span className="font-bold text-navy" dir="ltr">{order.orderNumber}</span>
                         <Badge variant={meta.variant} size="sm">{meta.label}</Badge>
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">{pharmacy?.name || "صيدلية تجريبية"} • {new Date(order.createdAt).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{order.pharmacy?.name || "الصيدلية"} • {new Date(order.createdAt).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })}</p>
                       <p className="mt-2 line-clamp-1 text-sm">{firstItems || "أدوية متنوعة"}{order.items?.length > 2 ? ` +${n(order.items.length - 2)}` : ""}</p>
                     </div>
                     <div className="text-end">
@@ -125,12 +123,4 @@ export default function OrdersClient() {
   );
 }
 
-function OrdersSkeleton() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-9 w-40" />
-      <Skeleton className="h-12 w-full" />
-      {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 w-full" />)}
-    </div>
-  );
-}
+

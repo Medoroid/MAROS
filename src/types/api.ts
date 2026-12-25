@@ -74,7 +74,18 @@ export interface Medicine {
   catalog_source_id: string | null;
   is_active: number;
   created_at: string;
+  requires_prescription?: number;
   aliases?: string[];
+  // Catalog search (/medicines?search=, /medicines/suggest, /search/medicines)
+  // returns a camelCase subset of the same fields.
+  drugClass?: string | null;
+  referencePriceEgp?: number | null;
+  requiresPrescription?: number | boolean;
+  administrationRoute?: string | null;
+  catalogSource?: string | null;
+  catalogSourceId?: string | null;
+  isActive?: number;
+  createdAt?: string;
 }
 
 export interface MedicineSearchResponse {
@@ -158,6 +169,7 @@ export interface PharmacyInventoryItem {
   genericName: string | null;
   strength: string | null;
   dosageForm: string | null;
+  requiresPrescription?: number | boolean;
   quantity: number;
   price: number | null;
   updatedAt: string;
@@ -279,12 +291,41 @@ export interface LocationInfo {
 // Orders (Patient Orders)
 // ============================================================================
 
+export interface DeliveryAddressSnapshot {
+  id?: number | string | null;
+  label?: string | null;
+  street: string;
+  building?: string | null;
+  floor?: string | null;
+  apt?: string | null;
+  notes?: string | null;
+  phone?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+}
+
+export type PaymentMethod = 'cash' | 'card_on_delivery';
+
 export interface OrderCreateRequest {
   pharmacyId: number;
   items: Array<{
     medicineId: number;
     quantity: number;
   }>;
+  addressId?: number;
+  deliveryAddress?: DeliveryAddressSnapshot;
+  paymentMethod?: PaymentMethod;
+  notes?: string | null;
+  deliveryFee?: number;
+}
+
+export interface OrderCheckoutRequest {
+  addressId?: number;
+  deliveryAddress?: DeliveryAddressSnapshot;
+  paymentMethod?: PaymentMethod;
+  notes?: string | null;
+  deliveryFee?: number;
+  discountCode?: string | null;
 }
 
 export interface OrderItemResponse {
@@ -320,12 +361,28 @@ export interface OrderResponse {
   requiresPrescription?: boolean;
   rxUploaded?: boolean;
   rxImageUrl?: string | null;
+  addressId?: number | null;
+  deliveryAddress?: DeliveryAddressSnapshot | null;
+  paymentMethod?: PaymentMethod;
+  deliveryFee?: number;
+  notes?: string | null;
+  prescriptionStatus?: 'pending' | 'approved' | 'rejected' | null;
+  prescriptionRejectionReason?: string | null;
+  rejectionReason?: string | null;
+  discountCode?: string | null;
+  discountEgp?: number;
+  subtotal?: number | null;
+  patientEmail?: string;
   statusHistory?: OrderStatusHistoryEntry[];
   items: OrderItemResponse[];
 }
 
 export interface PatientOrdersResponse {
   items: OrderResponse[];
+  page?: number;
+  limit?: number;
+  total?: number;
+  totalPages?: number;
 }
 
 export interface PharmacyOrderFilters {
@@ -546,6 +603,101 @@ export interface PatientProfileResponse {
   email: string;
   phone: string | null;
   role: string;
+}
+
+// ----------------------------------------------------------------------------
+// Cart (server-side, per patient)
+// ----------------------------------------------------------------------------
+
+export interface CartItemResponse {
+  medicineId: number;
+  pharmacyId: number;
+  quantity: number;
+  medicineNameAr: string;
+  medicineNameEn: string;
+  requiresPrescription?: boolean;
+  medicineStrength?: string | null;
+  medicineDosageForm?: string | null;
+  medicineGenericName?: string | null;
+  medicineManufacturer?: string | null;
+  unitPrice: number | null;
+  availableQuantity?: number | null;
+  lineTotal: number | null;
+  pharmacyName?: string | null;
+  pharmacyAddress?: string | null;
+  pharmacyCity?: string | null;
+  pharmacyPhone?: string | null;
+}
+
+export interface CartResponse {
+  pharmacyId: number | null;
+  pharmacy?: {
+    id: number;
+    name: string;
+    address: string;
+    city: string;
+    phone: string | null;
+  } | null;
+  items: CartItemResponse[];
+  count: number;
+  requiresPrescription?: boolean;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+}
+
+export interface CartAddRequest {
+  pharmacyId: number;
+  medicineId: number;
+  quantity?: number;
+}
+
+export interface CartUpdateRequest {
+  medicineId: number;
+  quantity: number;
+}
+
+// ----------------------------------------------------------------------------
+// Search history
+// ----------------------------------------------------------------------------
+
+export interface SearchHistoryResponseItem {
+  id: number;
+  query: string;
+  medicineId: number | null;
+  searchedAt: string;
+  resultsCount: number;
+  filters: Record<string, unknown> | null;
+}
+
+export interface SearchHistoryResponse {
+  items: SearchHistoryResponseItem[];
+}
+
+export interface SearchHistoryCreateRequest {
+  query: string;
+  medicineId?: number | null;
+  resultsCount?: number;
+  filters?: Record<string, unknown> | null;
+}
+
+// ----------------------------------------------------------------------------
+// Discount codes
+// ----------------------------------------------------------------------------
+
+export interface DiscountApplyRequest {
+  code: string;
+  subtotal?: number;
+}
+
+export interface DiscountApplyResponse {
+  code: string;
+  description: string | null;
+  discountType: 'percent' | 'fixed';
+  value: number;
+  subtotal: number;
+  discountAmount: number;
+  message: string;
 }
 
 // ============================================================================

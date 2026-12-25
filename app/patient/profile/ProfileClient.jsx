@@ -1,5 +1,6 @@
 "use client";
 
+import { patientService } from "@/lib/services/patient";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { User, Mail, Phone, Camera, Save, Edit, AlertCircle, CheckCircle } from "lucide-react";
@@ -11,8 +12,9 @@ import { Avatar } from "@/components/ui";
 import { Badge } from "@/components/ui";
 import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { mockPatientService } from "@/services/mock/patient.service";
-import { mockAuthService } from "@/lib/auth/auth-service";
+import { getAuthService } from "@/lib/auth";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
+import { getDataMode } from "@/lib/auth/data-mode";
 
 export default function ProfileClient() {
   const router = useRouter();
@@ -32,8 +34,8 @@ export default function ProfileClient() {
   const loadProfile = async () => {
     setLoading(true);
     try {
-      const auth = await mockAuthService.getCurrentUser();
-      const patient = await mockPatientService.getProfile();
+      const auth = await getAuthService().getCurrentUser();
+      const patient = await patientService.getProfile();
       setProfile({ ...auth, ...patient });
       if (auth) {
         setFormData({
@@ -75,7 +77,7 @@ export default function ProfileClient() {
     if (!validate()) return;
     setSaving(true);
     try {
-      await mockPatientService.updateProfile({
+      await patientService.updateProfile({
         name: formData.name,
         phone: formData.phone,
         ...(avatarPreview ? { avatar: avatarPreview } : {}),
@@ -143,7 +145,7 @@ export default function ProfileClient() {
               <p className="text-sm text-muted-foreground">{profile?.email || "بريد إلكتروني"}</p>
               <div className="flex items-center gap-2 mt-2">
                 <Badge variant="outline" size="sm">مريض</Badge>
-                {profile?.isDemo && <Badge variant="teal" size="sm">حساب تجريبي</Badge>}
+                {isDemoEnabled() && getDataMode() === "mock" && <Badge variant="teal" size="sm">حساب تجريبي</Badge>}
               </div>
             </div>
           </div>
@@ -168,7 +170,7 @@ export default function ProfileClient() {
                 value={formData.email}
                 onChange={e => handleChange("email", e.target.value)}
                 error={errors.email}
-                placeholder="patient@demo.maro"
+                placeholder="name@example.com"
                 leftIcon={<Mail className="size-4" />}
                 required
                 disabled={true}

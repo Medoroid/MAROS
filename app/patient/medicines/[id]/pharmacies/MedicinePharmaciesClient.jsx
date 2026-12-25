@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge, StockBadge, CategoryBadge, RxBadge } from "@/components/ui";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { n, egp } from "@/lib/data";
+import { n, egp } from "@/lib/services/patient";
 import { patientService } from "@/lib/services/patient";
 import { useUserLocation, formatDistance, calculateDistance } from "@/hooks/useUserLocation";
 import { PharmacyMap, PharmacyMapSkeleton } from "@/components/patient/PharmacyMap";

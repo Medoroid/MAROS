@@ -26,6 +26,7 @@ import {
   routeForRole,
 } from "@/lib/auth/http-session";
 import { GoogleLoginButton } from "@/components/google-login-button";
+import { getGoogleOAuthLandingUrl } from "@/lib/auth/url";
 
 /* ------------------------------------------------------------------ */
 /* Splash (welcome screen + first-arrival overlay)                     */
@@ -235,6 +236,24 @@ function validateCredentials(email, password) {
 }
 
 /**
+ * Resolve a safe internal post-login redirect (`?next=`) for the user's role.
+ * Only same-portal paths are accepted so a patient can never be bounced into
+ * another role's route (and staff cannot loop on the patient proxy guard).
+ */
+function resolveNextPath(nextParam, role) {
+  if (!nextParam || typeof nextParam !== "string") return null;
+  if (!nextParam.startsWith("/") || nextParam.startsWith("//") || nextParam.startsWith("/\\")) {
+    return null;
+  }
+  const roleHome = routeForRole(role);
+  if (role === "patient" && (nextParam === "/patient" || nextParam.startsWith("/patient/"))) {
+    return nextParam;
+  }
+  if (nextParam === roleHome || nextParam.startsWith(`${roleHome}/`)) return nextParam;
+  return null;
+}
+
+/**
  * Auth screen — DESIGN ONLY.
  * Client-side validation and every visual state (idle / busy / error / success)
  * are preserved from the reference design; no backend call, no session.
@@ -273,7 +292,8 @@ export function AuthForm({ mode }) {
         // Real backend calls — the role always comes from the server.
         if (mode === "login") {
           const user = await httpLogin(email, password);
-          router.push(routeForRole(user.role));
+          const nextParam = new URLSearchParams(window.location.search).get("next");
+          router.push(resolveNextPath(nextParam, user.role) || routeForRole(user.role));
           router.refresh();
           return;
         }
@@ -403,7 +423,7 @@ export function AuthForm({ mode }) {
                   <span className="bg-card px-2">أو استمر مع</span>
                 </div>
               </div>
-              <GoogleLoginButton portal="patient" redirect={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/google/callback`} size="md" />
+              <GoogleLoginButton portal="patient" redirect={getGoogleOAuthLandingUrl()} size="md" />
             </div>
           )}
 

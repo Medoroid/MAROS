@@ -34,6 +34,7 @@ export interface UserSession {
   email: string;
   name: string;
   role: Role;
+  phone?: string;
   avatar?: string;
   pharmacyId?: string;
   warehouseId?: string;
@@ -105,6 +106,9 @@ export interface Medicine extends BaseEntity {
   description?: string;
   descriptionAr?: string;
   requiresPrescription: boolean;
+  // Reference price in EGP (when provided by the backend catalog)
+  price?: number;
+  referencePriceEgp?: number;
   // Computed
   categoryLabel?: string;
 }
@@ -280,6 +284,7 @@ export interface InventoryItem extends BaseEntity {
   isLowStock: boolean;
   isExpiringSoon: boolean;    // Within 30 days
   daysToExpiry: number;
+  medicine?: Medicine;
 }
 
 export interface StockMovement extends BaseEntity {
@@ -312,7 +317,8 @@ export type PatientOrderStatus =
   | "preparing"
   | "out"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "rejected";
 
 export type PurchaseOrderStatus =
   | "draft"
@@ -364,8 +370,15 @@ export interface PatientOrder extends BaseEntity {
   paymentMethod: "cash" | "card_on_delivery";
   rxUploaded: boolean;
   rxImageUrl?: string;
+  requiresPrescription?: boolean;
+  prescriptionStatus?: "pending" | "approved" | "rejected" | null;
+  prescriptionRejectionReason?: string | null;
+  rejectionReason?: string | null;
+  discountCode?: string | null;
   notes?: string;
+  patientEmail?: string;
   pharmacy?: Pharmacy;
+  itemSnapshots?: Array<{ nameAr?: string; name?: string; quantity?: number }>;
 }
 
 export interface PurchaseOrder extends BaseEntity {
@@ -699,16 +712,21 @@ export interface PlatformSettings {
 export interface CartItem {
   offerId: string;
   quantity: number;
+  lineTotal?: number;
   offer?: MedicineOffer;
 }
 
 export interface Cart {
-  warehouseId: string | null;
+  warehouseId?: string | null;
+  pharmacyId?: string | null;
+  pharmacy?: { id: string; name: string; address?: string; city?: string; phone?: string | null } | null;
   items: CartItem[];
   subtotal: number;
-  discountTotal: number;
+  deliveryFee?: number;
+  discountTotal?: number;
   total: number;
   count: number;
+  requiresPrescription?: boolean;
 }
 
 // ============================================================================
@@ -729,10 +747,12 @@ export interface SavedMedicine {
 // ============================================================================
 
 export interface SearchHistoryItem {
+  id?: string;
+  medicineId?: string | null;
   query: string;
   searchedAt: string;
   resultsCount: number;
-  filters?: MedicineFilters;
+  filters?: MedicineFilters | Record<string, unknown>;
 }
 
 // ============================================================================

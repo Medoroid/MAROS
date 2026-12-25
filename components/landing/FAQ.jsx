@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isDemoEnabled } from "@/lib/auth/demo-mode";
 
 const faqs = [
   {
@@ -49,6 +50,10 @@ const faqs = [
 
 export const FAQ = () => {
   const [openIndex, setOpenIndex] = useState(0);
+  // Demo credentials are never advertised in production builds.
+  const visibleFaqs = isDemoEnabled()
+    ? faqs
+    : faqs.filter((item) => item.q !== "ما هي بيانات الدخول التجريبية؟");
 
   return (
     <section className="py-16 md:py-24 bg-muted/30" aria-labelledby="faq-heading">
@@ -63,7 +68,7 @@ export const FAQ = () => {
         </div>
 
         <div className="space-y-4" role="list">
-          {faqs.map((faq, index) => (
+          {visibleFaqs.map((faq, index) => (
             <FAQItem
               key={index}
               index={index}

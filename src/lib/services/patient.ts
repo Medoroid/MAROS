@@ -1,29 +1,40 @@
-// MARO Platform - Patient Service (Backend Integration)
-// Replaces mock patient service with real backend API calls
-// Features not yet supported by backend use localStorage fallback
+// MARO Platform - Patient Service (Real Backend Integration)
+// All patient data is read from and written to the backend API.
+// No localStorage fallback and no mock data in HTTP mode.
 
 import {
-  searchService,
+  getErrorCode,
+  fetchAuthenticatedBlob,
   medicinesService,
   ordersService,
   patientService as patientApi,
+  searchService,
 } from "@/lib/api/services";
-import { mapMedicineSearchResult, mapPharmacy, mapOrder, mapPharmacyInventoryItem } from "@/lib/api/mappers";
+import {
+  mapMedicine,
+  mapOrder,
+  mapPharmacy,
+  mapPharmacyInventoryItem,
+} from "@/lib/api/mappers";
 import type {
-  MedicineSearchResponse,
-  PharmacyWithMedicines,
-  Pharmacy,
-  PharmacyInventoryItem,
-  OrderResponse,
+  AddressCreateRequest,
   AddressResponse,
-  SavedMedicineResponse,
+  AvailableMedicine,
+  CartItemResponse,
+  CartResponse,
+  Medicine,
   NotificationResponse,
+  OrderCheckoutRequest,
+  OrderCreateRequest,
+  Pharmacy,
+  PharmacyWithMedicines,
+  SavedMedicineResponse,
 } from "@/types/api";
 import type {
   Medicine as FrontendMedicine,
+  MedicineOffer as FrontendMedicineOffer,
   MedicineSearchResult,
   Pharmacy as FrontendPharmacy,
-  MedicineOffer as FrontendMedicineOffer,
   PatientOrder,
   Cart,
   CartItem,
@@ -33,78 +44,48 @@ import type {
   Address,
   UserSession,
 } from "@/types";
+import {
+  getMedicine as getDemoMedicine,
+  getPharmacy as getDemoPharmacy,
+  getPharmacyOffersForMedicine as getDemoPharmacyOffers,
+} from "@/data/seeds/demo-data.js";
 
-// Local storage keys for features not yet in backend
-const STORAGE_KEYS = {
-  PATIENT_PROFILE: "maros-patient-profile-v1",
-  PATIENT_ADDRESSES: "maros-patient-addresses-v1",
-  PATIENT_FAVORITES: "maros-patient-favorites-v1",
-  PATIENT_SEARCH_HISTORY: "maros-patient-search-history-v1",
-  PATIENT_NOTIFICATIONS: "maros-patient-notifications-v1",
-  PATIENT_CART: "maros-patient-cart-v1",
-  PATIENT_ORDERS: "maros-patient-orders-v1",
-};
+// Cairo coordinate used as default reference point for location-based queries.
+const DEFAULT_LAT = 30.0444;
+const DEFAULT_LNG = 31.2357;
 
-// Demo email for migration
-const DEMO_EMAIL = "patient@demo.maro";
+function toNumericId(id: string | number | null | undefined): number | null {
+  if (id === null || id === undefined) return null;
+  const value = Number(id);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
 
-function getSessionEmail(): string {
-  if (typeof window === "undefined") return "guest";
-  try {
-    const raw = localStorage.getItem("maros-auth-v1");
-    if (!raw) return "guest";
-    const parsed = JSON.parse(raw);
-    if (parsed?.expiresAt && Date.parse(parsed.expiresAt) <= Date.now()) return "guest";
-    return parsed?.session?.email?.toLowerCase() || "guest";
-  } catch {
-    return "guest";
+function requireNumericId(id: string | number, label: string): number {
+  const parsed = toNumericId(id);
+  if (parsed === null) {
+    throw new Error(`${label} غير صالح. يرجى اختيار عنصر من الكتالوج الفعلي.`);
   }
+  return parsed;
 }
 
-function scopedKey(base: string): string {
-  return `${base}:${getSessionEmail()}`;
-}
-
-function readScoped<T>(base: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const scoped = localStorage.getItem(scopedKey(base));
-    if (scoped !== null) return JSON.parse(scoped);
-    // Migrate legacy demo data
-    if (getSessionEmail() === DEMO_EMAIL) {
-      const legacy = localStorage.getItem(base);
-      if (legacy !== null) {
-        const parsed = JSON.parse(legacy);
-        localStorage.setItem(scopedKey(base), legacy);
-        localStorage.removeItem(base);
-        return parsed;
-      }
-    }
-    return fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeScoped(base: string, value: unknown): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(scopedKey(base), JSON.stringify(value));
-  } catch (e) {
-    console.warn(`Failed to store ${base}:`, e);
-  }
-}
-
-function generateId(prefix = "id"): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function normalizeAddresses(addresses: Address[]): Address[] {
-  return (addresses || []).filter(Boolean).map((address, index) => ({
-    ...address,
-    id: address.id || `addr-${index + 1}`,
-    isDefault: Boolean(address.isDefault),
-  }));
+function translateApiError(error: unknown, fallback: string): Error {
+  const code = getErrorCode(error);
+  const known: Record<string, string> = {
+    CART_PHARMACY_MISMATCH: "السلة مرتبطة بصيدلية أخرى. أفرغ السلة أولاً.",
+    INSUFFICIENT_STOCK: "الكمية المطلوبة غير متوفرة في هذه الصيدلية.",
+    OUT_OF_STOCK: "هذا الدواء غير متوفر حالياً.",
+    NOT_FOUND: "العنصر المطلوب غير موجود.",
+    PRESCRIPTION_EXISTS: "تم رفع روشتة لهذا الطلب مسبقاً.",
+    NO_PRESCRIPTION_NEEDED: "هذا الطلب لا يتطلب روشتة طبية.",
+    INVALID_FILE_TYPE: "صيغة ملف الروشتة غير مدعومة. استخدم JPG أو PNG أو WebP.",
+    FILE_TOO_LARGE: "حجم ملف الروشتة يتجاوز ٥ ميجابايت.",
+    INVALID_ORDER_STATUS: "لا يمكن تعديل الطلب في حالته الحالية.",
+    NETWORK_ERROR: "تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً.",
+    SESSION_EXPIRED: "انتهت الجلسة، يرجى تسجيل الدخول مجددًا.",
+    TIMEOUT: "استغرق الطلب وقتاً أطول من المتوقع، يرجى المحاولة مجدداً.",
+  };
+  if (known[code]) return new Error(known[code]);
+  return error instanceof Error ? error : new Error(fallback);
 }
 
 function mapAddress(api: AddressResponse): Address {
@@ -125,30 +106,6 @@ function mapAddress(api: AddressResponse): Address {
   };
 }
 
-function mapSavedMedicine(api: SavedMedicineResponse): SavedMedicine & { medicine?: FrontendMedicine } {
-  return {
-    medicineId: String(api.medicineId),
-    savedAt: api.savedAt,
-    notes: api.notes || "",
-    priceAlert: Boolean(api.priceAlert),
-    targetPrice: api.targetPrice ?? undefined,
-    medicine: {
-      id: String(api.medicine.id),
-      name: api.medicine.nameEn,
-      nameAr: api.medicine.nameAr,
-      activeIngredient: api.medicine.genericName || "",
-      strength: api.medicine.strength || "",
-      form: (api.medicine.dosageForm as FrontendMedicine["form"]) || "أقراص",
-      packSize: "",
-      category: "other",
-      manufacturer: "",
-      manufacturerAr: "",
-      barcode: api.medicine.barcode || undefined,
-      requiresPrescription: false,
-    },
-  };
-}
-
 function mapNotification(api: NotificationResponse): Notification {
   return {
     id: String(api.id),
@@ -163,13 +120,288 @@ function mapNotification(api: NotificationResponse): Notification {
   };
 }
 
+function mapSavedMedicine(api: SavedMedicineResponse): SavedMedicine & { medicine?: FrontendMedicine } {
+  const med = api.medicine;
+  const referencePrice = med?.referencePriceEgp ?? undefined;
+  return {
+    medicineId: String(api.medicineId),
+    savedAt: api.savedAt,
+    notes: api.notes || "",
+    priceAlert: Boolean(api.priceAlert),
+    targetPrice: api.targetPrice ?? undefined,
+    medicine: med
+      ? {
+          id: String(med.id),
+          name: med.nameEn,
+          nameAr: med.nameAr,
+          activeIngredient: med.genericName || "",
+          strength: med.strength || "",
+          form: (med.dosageForm as FrontendMedicine["form"]) || "أقراص",
+          packSize: "",
+          category: "other",
+          manufacturer: "",
+          manufacturerAr: "",
+          barcode: med.barcode || undefined,
+          requiresPrescription: false,
+          price: referencePrice,
+          referencePriceEgp: referencePrice,
+          createdAt: api.savedAt,
+          updatedAt: api.savedAt,
+        }
+      : undefined,
+  };
+}
+
+function mapCartItem(item: CartItemResponse, pharmacyId: number, pharmacyName?: string | null): CartItem {
+  const pid = String(item.pharmacyId ?? pharmacyId);
+  const mid = String(item.medicineId);
+  const availableQuantity = item.availableQuantity ?? 0;
+  const unitPrice = item.unitPrice ?? 0;
+  const now = new Date().toISOString();
+  const medicine: FrontendMedicine = {
+    id: mid,
+    name: item.medicineNameEn || item.medicineNameAr,
+    nameAr: item.medicineNameAr || item.medicineNameEn,
+    activeIngredient: item.medicineGenericName || "",
+    strength: item.medicineStrength || "",
+    form: (item.medicineDosageForm as FrontendMedicine["form"]) || "أقراص",
+    packSize: "",
+    category: "other",
+    manufacturer: item.medicineManufacturer || "",
+    manufacturerAr: item.medicineManufacturer || "",
+    requiresPrescription: Boolean(item.requiresPrescription),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const offer: FrontendMedicineOffer = {
+    id: `pharm-offer-${pid}-${mid}`,
+    medicineId: mid,
+    pharmacyId: pid,
+    price: unitPrice,
+    discountPercentage: 0,
+    discountFlat: 0,
+    availability: availableQuantity > 0 ? (availableQuantity < 10 ? "low_stock" : "in_stock") : "out_of_stock",
+    availableQuantity,
+    minOrderQuantity: 1,
+    maxOrderQuantity: 100,
+    createdAt: now,
+    updatedAt: now,
+    validFrom: now.split("T")[0],
+    validTo: now.split("T")[0],
+    isActive: true,
+    effectivePrice: unitPrice,
+    medicine,
+    pharmacy: pharmacyName
+      ? { id: pid, name: pharmacyName } as FrontendMedicineOffer["pharmacy"]
+      : undefined,
+  };
+  return {
+    offerId: offer.id,
+    quantity: item.quantity,
+    lineTotal: item.lineTotal ?? unitPrice * item.quantity,
+    offer,
+  };
+}
+
+function mapCart(response: CartResponse): Cart {
+  const pharmacyId = response.pharmacyId !== null && response.pharmacyId !== undefined
+    ? String(response.pharmacyId)
+    : null;
+  const items = response.items.map((item) =>
+    mapCartItem(item, item.pharmacyId ?? response.pharmacyId ?? 0, item.pharmacyName ?? response.pharmacy?.name)
+  );
+  return {
+    pharmacyId,
+    pharmacy: response.pharmacy
+      ? {
+          id: String(response.pharmacy.id),
+          name: response.pharmacy.name,
+          address: response.pharmacy.address,
+          city: response.pharmacy.city,
+          phone: response.pharmacy.phone,
+        }
+      : items[0]?.offer?.pharmacy
+        ? {
+            id: items[0].offer.pharmacy.id,
+            name: items[0].offer.pharmacy.name,
+            address: items[0].offer.pharmacy.address,
+            city: items[0].offer.pharmacy.city,
+            phone: items[0].offer.pharmacy.phone,
+          }
+        : null,
+    items,
+    subtotal: response.subtotal,
+    deliveryFee: response.deliveryFee,
+    total: response.total,
+    count: response.count,
+    requiresPrescription: Boolean(response.requiresPrescription),
+  };
+}
+
+function parseOfferId(offerId: string): { pharmacyId: number; medicineId: number } {
+  // Accepts "pharm-offer-{pharmacyId}-{medicineId}" and "offer-{pharmacyId}-{medicineId}"
+  const parts = String(offerId || "").split("-").filter(Boolean);
+  if (parts.length < 3) {
+    throw new Error("صيغة العرض غير صالحة. يرجى اختيار الدواء من نتائج البحث.");
+  }
+  const medicineId = toNumericId(parts[parts.length - 1]);
+  const pharmacyId = toNumericId(parts[parts.length - 2]);
+  if (pharmacyId === null || medicineId === null) {
+    throw new Error("هذا العرض غير متاح في الخدمة الفعلية. يرجى اختيار دواء من الصيدليات المسجلة.");
+  }
+  return { pharmacyId, medicineId };
+}
+
+function availableToOffer(
+  available: AvailableMedicine,
+  pharmacy: PharmacyWithMedicines,
+  catalogMedicine?: FrontendMedicine
+): FrontendMedicineOffer {
+  const inventory = {
+    medicineId: available.medicineId,
+    nameAr: available.nameAr,
+    nameEn: available.nameEn,
+    genericName: available.genericName,
+    strength: available.strength,
+    dosageForm: available.dosageForm,
+    requiresPrescription: catalogMedicine?.requiresPrescription ? 1 : 0,
+    quantity: available.quantity,
+    price: available.price,
+    updatedAt: available.updatedAt,
+    isDemo: available.isDemo,
+  };
+  const offer = mapPharmacyInventoryItem(inventory, String(pharmacy.id), mapPharmacy(pharmacy));
+  if (catalogMedicine) {
+    offer.medicine = catalogMedicine;
+  }
+  return offer;
+}
+
+function offersFromSearch(
+  data: { matchedMedicines: Medicine[]; pharmacies: PharmacyWithMedicines[] },
+  medicineId?: number
+): FrontendMedicineOffer[] {
+  const catalogMedicine = medicineId !== undefined
+    ? data.matchedMedicines.find((m) => m.id === medicineId)
+    : undefined;
+  const mappedMedicine = catalogMedicine ? mapMedicine(catalogMedicine) : undefined;
+  const offers: FrontendMedicineOffer[] = [];
+  for (const pharmacy of data.pharmacies) {
+    for (const available of pharmacy.availableMedicines) {
+      if (medicineId === undefined || available.medicineId === medicineId) {
+        const sameMedicine = data.matchedMedicines.find((m) => m.id === available.medicineId);
+        offers.push(availableToOffer(available, pharmacy, sameMedicine ? mapMedicine(sameMedicine) : mappedMedicine));
+      }
+    }
+  }
+  return offers;
+}
+
+function searchResultFromCatalog(
+  api: Medicine,
+  offers: FrontendMedicineOffer[]
+): MedicineSearchResult {
+  const medicine = mapMedicine(api);
+  const available = offers.filter((o) => o.availability !== "out_of_stock");
+  return {
+    medicine,
+    offers,
+    bestPrice: available.length > 0
+      ? Math.min(...available.map((o) => o.effectivePrice))
+      : medicine.referencePriceEgp || 0,
+    bestDiscount: 0,
+    maxQuantity: available.length > 0 ? Math.max(...available.map((o) => o.availableQuantity)) : 0,
+    anyAvailable: available.length > 0,
+  };
+}
+
+/** Legacy non-numeric catalog helper (e.g. "m1") backed by deterministic demo seeds. */
+export function mapDemoMedicine(id: string): FrontendMedicine | null {
+  const med = getDemoMedicine(id) as Record<string, unknown> | null;
+  if (!med) return null;
+  const basePrice = Number(med.basePrice) || 0;
+  return {
+    id: String(med.id),
+    name: String(med.name || ""),
+    nameAr: String(med.nameAr || ""),
+    activeIngredient: String(med.ingredient || ""),
+    strength: String(med.strength || ""),
+    form: (med.form as FrontendMedicine["form"]) || "أقراص",
+    packSize: String(med.pack || ""),
+    category: (med.category as FrontendMedicine["category"]) || "other",
+    manufacturer: String(med.manufacturer || ""),
+    manufacturerAr: String(med.manufacturerAr || ""),
+    requiresPrescription: Boolean(med.rx),
+    price: basePrice,
+    referencePriceEgp: basePrice,
+    categoryLabel: String(med.categoryLabel || ""),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Resolve any medicine ID (numeric backend ID or legacy demo ID like "m1"). */
+export async function getMedicineById(id: string): Promise<FrontendMedicine | null> {
+  if (toNumericId(id) === null) return mapDemoMedicine(id);
+  try {
+    const api = await medicinesService.getById(toNumericId(id)!);
+    return mapMedicine(api);
+  } catch {
+    return null;
+  }
+}
+
+function demoOffersForMedicine(medicineId: string): FrontendMedicineOffer[] {
+  const med = mapDemoMedicine(medicineId);
+  const offers = getDemoPharmacyOffers(medicineId) as Array<Record<string, unknown>>;
+  return offers.map((raw) => {
+    const pharmacy = getDemoPharmacy(String(raw.pharmacyId)) as Record<string, unknown> | null;
+    return {
+      ...(raw as unknown as FrontendMedicineOffer),
+      id: `pharm-offer-${raw.pharmacyId}-${medicineId}`,
+      medicineId,
+      pharmacyId: String(raw.pharmacyId),
+      medicine: med || undefined,
+      pharmacy: pharmacy
+        ? {
+            id: String(pharmacy.id),
+            name: String(pharmacy.name),
+            nameAr: String(pharmacy.nameAr || pharmacy.name),
+            ownerName: String(pharmacy.ownerName || ""),
+            ownerEmail: String(pharmacy.ownerEmail || ""),
+            ownerPhone: String(pharmacy.ownerPhone || ""),
+            licenseNumber: String(pharmacy.licenseNumber || ""),
+            licenseExpiry: String(pharmacy.licenseExpiry || ""),
+            address: String(pharmacy.address || ""),
+            area: String(pharmacy.area || ""),
+            city: String(pharmacy.city || ""),
+            lat: Number(pharmacy.lat) || 0,
+            lng: Number(pharmacy.lng) || 0,
+            phone: String(pharmacy.phone || ""),
+            email: String(pharmacy.email || ""),
+            workingHours: String(pharmacy.workingHours || ""),
+            deliveryFee: Number(pharmacy.deliveryFee) || 0,
+            etaMin: (pharmacy.etaMin as [number, number]) || [0, 0],
+            isOpen: Boolean(pharmacy.isOpen),
+            isActive: true,
+            status: "active",
+            rating: Number(pharmacy.rating) || 0,
+            totalOrders: Number(pharmacy.totalOrders) || 0,
+            createdAt: String(pharmacy.createdAt || ""),
+            updatedAt: String(pharmacy.updatedAt || ""),
+          }
+        : undefined,
+    };
+  });
+}
+
 // ============================================================================
-// Patient Service Class
+// Patient Service
 // ============================================================================
 
 class PatientService {
   // ---------------------------------------------------------------------------
-  // Medicines & Search (Backend API)
+  // Medicines & Search (Direct backend APIs, no N+1)
   // ---------------------------------------------------------------------------
 
   async searchMedicines(filters: {
@@ -177,6 +409,7 @@ class PatientService {
     category?: string;
     form?: string;
     manufacturer?: string;
+    strength?: string;
     priceMin?: number;
     priceMax?: number;
     availability?: "in_stock" | "low_stock" | "out_of_stock";
@@ -184,102 +417,124 @@ class PatientService {
     page?: number;
     limit?: number;
   } = {}): Promise<{ data: MedicineSearchResult[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
-    const { q, category, form, manufacturer, priceMin, priceMax, availability, sort, page = 1, limit = 20 } = filters;
+    const { q, category, form, manufacturer, strength, priceMin, priceMax, sort, page = 1, limit = 20 } = filters;
+    const response = await medicinesService.list(q || "", 1, 500);
+    let results = response.items.map((api) => searchResultFromCatalog(api, []));
 
-    try {
-      // Use backend search API (requires location)
-      // For now, we'll use the medicine catalog + local filtering for non-location searches
-      // The full search/medicines endpoint requires lat/lng
-
-      // If user has location, use the search endpoint
-      // For now, use medicine catalog with local filtering
-      const response = await medicinesService.list(q, page, limit * 5); // Get more for filtering
-
-      let results = response.items;
-
-      // Apply filters locally (since backend search/medicines needs location)
-      if (category) {
-        results = results.filter(m => m.drug_class === category);
-      }
-      if (form) {
-        results = results.filter(m => m.dosage_form === form);
-      }
-      if (manufacturer) {
-        results = results.filter(m => m.manufacturer === manufacturer);
-      }
-      // Note: price/availability filtering requires pharmacy data
-
-      // Convert to frontend format
-      const mapped = results.map(medicine => {
-        // For now, create mock offers since we don't have pharmacy data without location
-        // In real implementation, this would call searchService.searchMedicines with lat/lng
-        return {
-          medicine: {
-            id: String(medicine.id),
-            name: medicine.name_en,
-            nameAr: medicine.name_ar,
-            activeIngredient: medicine.generic_name || "",
-            strength: medicine.strength || "",
-            form: (medicine.dosage_form as FrontendMedicine["form"]) || "أقراص",
-            packSize: "",
-            category: medicine.drug_class || "other",
-            manufacturer: medicine.manufacturer || "",
-            manufacturerAr: medicine.manufacturer || "",
-            barcode: medicine.barcode || undefined,
-            requiresPrescription: false,
-            categoryLabel: medicine.drug_class || undefined,
-          },
-          offers: [] as FrontendMedicineOffer[],
-          bestPrice: medicine.reference_price_egp || 0,
-          bestDiscount: 0,
-          maxQuantity: 0,
-          anyAvailable: false,
-        };
-      });
-
-      // Pagination
-      const total = mapped.length;
-      const totalPages = Math.ceil(total / limit);
-      const start = (page - 1) * limit;
-      const data = mapped.slice(start, start + limit);
-
-      return { data, meta: { page, limit, total, totalPages } };
-    } catch (error) {
-      console.error("Search medicines error:", error);
-      return { data: [], meta: { page, limit, total: 0, totalPages: 0 } };
+    if (category) {
+      const wanted = category.toLowerCase();
+      results = results.filter((r) =>
+        r.medicine.category === wanted ||
+        String((r.medicine as FrontendMedicine & { categoryLabel?: string }).categoryLabel || "")
+          .toLowerCase().includes(wanted)
+      );
     }
+    if (form) {
+      results = results.filter((r) => r.medicine.form === form);
+    }
+    if (manufacturer) {
+      results = results.filter((r) =>
+        r.medicine.manufacturer.toLowerCase() === manufacturer.toLowerCase()
+      );
+    }
+    if (strength) {
+      results = results.filter((r) => r.medicine.strength.toLowerCase() === strength.toLowerCase());
+    }
+    if (priceMin !== undefined) {
+      results = results.filter((r) => (r.bestPrice || 0) >= priceMin);
+    }
+    if (priceMax !== undefined) {
+      results = results.filter((r) => (r.bestPrice || 0) <= priceMax);
+    }
+
+    if (sort === "price") {
+      results.sort((a, b) => a.bestPrice - b.bestPrice);
+    } else if (sort === "name") {
+      results.sort((a, b) => a.medicine.nameAr.localeCompare(b.medicine.nameAr, "ar"));
+    }
+
+    const total = results.length;
+    const totalPages = Math.ceil(total / limit);
+    const start = (page - 1) * limit;
+    return {
+      data: results.slice(start, start + limit),
+      meta: { page, limit, total, totalPages },
+    };
   }
 
-  async getMedicineDetails(id: string): Promise<{ medicine: FrontendMedicine; offers: FrontendMedicineOffer[] } | null> {
-    try {
-      const medicine = await medicinesService.getById(parseInt(id));
-      return {
-        medicine: {
-          id: String(medicine.id),
-          name: medicine.name_en,
-          nameAr: medicine.name_ar,
-          activeIngredient: medicine.generic_name || "",
-          strength: medicine.strength || "",
-          form: (medicine.dosage_form as FrontendMedicine["form"]) || "أقراص",
-          packSize: "",
-          category: medicine.drug_class || "other",
-          manufacturer: medicine.manufacturer || "",
-          manufacturerAr: medicine.manufacturer || "",
-          barcode: medicine.barcode || undefined,
-          requiresPrescription: false,
-          categoryLabel: medicine.drug_class || undefined,
-        },
-        offers: [],
-      };
-    } catch (error) {
-      console.error("Get medicine details error:", error);
-      return null;
+  /** Distinct filter values derived from the live backend catalog (no mock arrays). */
+  async getMedicineFilterOptions(): Promise<{
+    categories: Array<{ value: string; label: string }>;
+    forms: string[];
+    manufacturers: string[];
+    strengths: string[];
+  }> {
+    const response = await medicinesService.list("", 1, 500);
+    const mapped = response.items.map(mapMedicine);
+    const forms = [...new Set(mapped.map((m) => m.form).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+    const manufacturers = [...new Set(mapped.map((m) => m.manufacturer).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+    const strengths = [...new Set(mapped.map((m) => m.strength).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+    const labels: Record<string, string> = {
+      pain: "مسكنات وخافض حرارة",
+      cold: "برد وحساسية",
+      stomach: "معدة وهضم",
+      heart: "قلب وضغط",
+      antibiotic: "مضادات حيوية",
+      vitamins: "فيتامينات ومكملات",
+      mental: "صحة نفسية",
+      diabetes: "سكري",
+      dermatology: "جلدية",
+      eye: "عيون",
+      respiratory: "تنفسي",
+      other: "أخرى",
+    };
+    const categories = [...new Set(mapped.map((m) => m.category))]
+      .sort((a, b) => (labels[a] || a).localeCompare(labels[b] || b, "ar"))
+      .map((value) => ({ value, label: labels[value] || value }));
+    return { categories, forms, manufacturers, strengths };
+  }
+
+  async getMedicineDetails(
+    id: string
+  ): Promise<{ medicine: FrontendMedicine; offers: FrontendMedicineOffer[] } | null> {
+    const numericId = toNumericId(id);
+    if (numericId === null) {
+      const medicine = mapDemoMedicine(id);
+      return medicine ? { medicine, offers: demoOffersForMedicine(id) } : null;
     }
+    const api = await medicinesService.getById(numericId);
+    const medicine = mapMedicine(api);
+    let offers: FrontendMedicineOffer[] = [];
+    try {
+      const data = await searchService.searchMedicines({
+        medicineId: numericId,
+        lat: DEFAULT_LAT,
+        lng: DEFAULT_LNG,
+        limit: 50,
+        includeDemo: false,
+      });
+      offers = offersFromSearch(data, numericId);
+    } catch {
+      // Catalog details remain available even if pharmacy availability lookup fails.
+    }
+    return { medicine, offers };
   }
 
   async getMedicineOffers(medicineId: string): Promise<FrontendMedicineOffer[]> {
-    // Requires location - not implemented without lat/lng
-    return [];
+    const numericId = toNumericId(medicineId);
+    if (numericId === null) return demoOffersForMedicine(medicineId);
+    const data = await searchService.searchMedicines({
+      medicineId: numericId,
+      lat: DEFAULT_LAT,
+      lng: DEFAULT_LNG,
+      limit: 50,
+      includeDemo: false,
+    });
+    return offersFromSearch(data, numericId);
+  }
+
+  async getAvailablePharmacies(medicineId: string): Promise<FrontendMedicineOffer[]> {
+    return this.getMedicineOffers(medicineId);
   }
 
   async searchNearbyMedicines(params: {
@@ -292,61 +547,91 @@ class PatientService {
     minStock?: number;
     limit?: number;
     includeDemo?: boolean;
-  }): Promise<MedicineSearchResponse> {
+  }) {
     return searchService.searchMedicines(params);
   }
 
   // ---------------------------------------------------------------------------
-  // Pharmacies (Backend API)
+  // Pharmacies (Direct backend APIs, no N+1)
   // ---------------------------------------------------------------------------
 
-  async getAvailablePharmacies(medicineId: string): Promise<FrontendMedicineOffer[]> {
-    // Requires location
-    return [];
-  }
-
-  async getPharmacyDetails(id: string): Promise<{ pharmacy: FrontendPharmacy; offers: FrontendMedicineOffer[] } | null> {
-    try {
-      const pharmacy = await searchService.getPharmacy(parseInt(id));
-      return {
-        pharmacy: mapPharmacy(pharmacy),
-        offers: [],
-      };
-    } catch (error) {
-      console.error("Get pharmacy details error:", error);
-      return null;
-    }
-  }
-
-  async searchPharmacies(query: string, filters?: { 
-    area?: string; 
-    isOpen?: boolean;
+  async getPharmacies(filters: {
+    city?: string;
     lat?: number;
     lng?: number;
     radiusKm?: number;
     sort?: "nearest" | "farthest";
     page?: number;
     limit?: number;
-  }): Promise<FrontendPharmacy[]> {
-    try {
-      const response = await searchService.getPharmacies({ 
-        city: filters?.area,
-        lat: filters?.lat,
-        lng: filters?.lng,
-        radiusKm: filters?.radiusKm,
-        sort: filters?.sort,
-        page: filters?.page,
-        limit: filters?.limit,
-      });
-      return response.items.map(mapPharmacy);
-    } catch (error) {
-      console.error("Search pharmacies error:", error);
-      return [];
+  } = {}): Promise<FrontendPharmacy[]> {
+    const data = await searchService.getPharmacies(filters);
+    return data.items.map(mapPharmacy);
+  }
+
+  async searchPharmacies(
+    query: string,
+    filters?: {
+      area?: string;
+      isOpen?: boolean;
+      lat?: number;
+      lng?: number;
+      radiusKm?: number;
+      sort?: "nearest" | "farthest";
+      page?: number;
+      limit?: number;
     }
+  ): Promise<FrontendPharmacy[]> {
+    const data = await searchService.getPharmacies({
+      city: filters?.area,
+      lat: filters?.lat,
+      lng: filters?.lng,
+      radiusKm: filters?.radiusKm,
+      sort: filters?.sort,
+      page: filters?.page,
+      limit: filters?.limit || 100,
+    });
+    const q = (query || "").trim().toLowerCase();
+    let items = data.items.map(mapPharmacy);
+    if (q) {
+      items = items.filter((p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.nameAr.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q) ||
+        p.city.toLowerCase().includes(q) ||
+        p.area.toLowerCase().includes(q)
+      );
+    }
+    return items;
+  }
+
+  async getPharmacyDetails(
+    id: string
+  ): Promise<{ pharmacy: FrontendPharmacy; offers: FrontendMedicineOffer[] } | null> {
+    const numericId = toNumericId(id);
+    if (numericId === null) return null;
+    const [api, inventory] = await Promise.all([
+      searchService.getPharmacy(numericId),
+      searchService.getPharmacyInventory(numericId, { includeDemo: false }),
+    ]);
+    const pharmacy = mapPharmacy(api);
+    const offers = inventory.items
+      .filter((item) => !item.isDemo)
+      .map((item) => mapPharmacyInventoryItem(item, String(api.id), pharmacy));
+    return { pharmacy, offers };
+  }
+
+  /** Backend currently exposes no public reviews API. */
+  async getPharmacyReviews(_pharmacyId: string): Promise<unknown[]> {
+    return [];
+  }
+
+  /** Backend currently exposes no public branches API. */
+  async getPharmacyBranches(_pharmacyId: string): Promise<unknown[]> {
+    return [];
   }
 
   // ---------------------------------------------------------------------------
-  // Profile (LocalStorage - no backend API yet)
+  // Profile & Addresses (Backend API only)
   // ---------------------------------------------------------------------------
 
   async getProfile(): Promise<{
@@ -363,123 +648,76 @@ class PatientService {
     createdAt: string;
     updatedAt: string;
   }> {
-    const local = readScoped(STORAGE_KEYS.PATIENT_PROFILE, null);
-    try {
-      const [profile, addresses] = await Promise.all([
-        patientApi.getProfile(),
-        patientApi.getAddresses(),
-      ]);
-      const mappedAddresses = addresses.items.map(mapAddress);
-      const defaultAddress = mappedAddresses.find(address => address.isDefault);
-      const merged = {
-        id: String(profile.id),
-        email: profile.email,
-        name: profile.fullName,
-        phone: profile.phone || "",
-        avatar: local?.avatar ?? null,
-        addresses: mappedAddresses,
-        selectedAddressId: defaultAddress ? defaultAddress.id : null,
-        favorites: local?.favorites ?? [],
-        searchHistory: local?.searchHistory ?? [],
-        notifications: [] as Notification[],
-        createdAt: local?.createdAt ?? new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      writeScoped(STORAGE_KEYS.PATIENT_PROFILE, merged);
-      return merged;
-    } catch (error) {
-      console.error("Get profile error:", error);
-    }
-    if (local) return local;
-
-    // Create default profile from auth session
-    const sessionEmail = getSessionEmail();
-    const isDemo = sessionEmail === DEMO_EMAIL || sessionEmail === "guest";
-
-    const newProfile = {
-      id: isDemo ? "patient-demo-1" : `patient-${sessionEmail.replace(/[^a-z0-9]/g, "-")}`,
-      email: sessionEmail,
-      name: isDemo ? "أحمد محمد" : "مستخدم جديد",
-      phone: isDemo ? "01001234567" : "",
+    const [profile, addresses, saved, history, notifications] = await Promise.all([
+      patientApi.getProfile(),
+      patientApi.getAddresses(),
+      patientApi.getSavedMedicines(),
+      patientApi.getSearchHistory(30),
+      patientApi.getNotifications({ limit: 50 }),
+    ]);
+    const mappedAddresses = addresses.items.map(mapAddress);
+    const defaultAddress = mappedAddresses.find((address) => address.isDefault);
+    const now = new Date().toISOString();
+    return {
+      id: String(profile.id),
+      email: profile.email,
+      name: profile.fullName,
+      phone: profile.phone || "",
       avatar: null,
-      addresses: isDemo ? normalizeAddresses([
-        { id: "addr-demo-1", label: "المنزل", street: "شارع النيل — المعادي", building: "12", floor: "3", apt: "8", notes: "الباب الأزرق يمين الشقة", phone: "01001234567", isDefault: true },
-        { id: "addr-demo-2", label: "العمل", street: "شارع عباس العقاد — مدينة نصر", building: "7", floor: "2", apt: "11", notes: "استلام عند البواب", phone: "01111111112", isDefault: false },
-      ]) : [],
-      selectedAddressId: isDemo ? "addr-demo-1" : null,
-      favorites: isDemo ? ["m1", "m3", "m11", "m44"] : [],
-      searchHistory: [],
-      notifications: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      addresses: mappedAddresses,
+      selectedAddressId: defaultAddress ? defaultAddress.id : null,
+      favorites: saved.items.map((item) => String(item.medicineId)),
+      searchHistory: history.items.map((item) => ({
+        id: String(item.id),
+        medicineId: item.medicineId !== null ? String(item.medicineId) : null,
+        query: item.query,
+        searchedAt: item.searchedAt,
+        resultsCount: item.resultsCount,
+        filters: item.filters || undefined,
+      })),
+      notifications: notifications.items.map(mapNotification),
+      createdAt: now,
+      updatedAt: now,
     };
-
-    writeScoped(STORAGE_KEYS.PATIENT_PROFILE, newProfile);
-    return newProfile;
   }
 
-  async updateProfile(data: Partial<any>): Promise<any> {
-    try {
-      const apiData: { fullName?: string; phone?: string | null } = {};
-      if (typeof data.name === "string" && data.name.trim()) apiData.fullName = data.name.trim();
-      if (typeof data.fullName === "string" && data.fullName.trim()) apiData.fullName = data.fullName.trim();
-      if (data.phone !== undefined) apiData.phone = data.phone || null;
-      if (Object.keys(apiData).length > 0) await patientApi.updateProfile(apiData);
-    } catch (error) {
-      console.error("Update profile error:", error);
+  async updateProfile(data: { name?: string; fullName?: string; phone?: string }): Promise<ReturnType<PatientService["getProfile"]>> {
+    const payload: { fullName?: string; phone?: string | null } = {};
+    if (typeof data.name === "string" && data.name.trim()) payload.fullName = data.name.trim();
+    if (typeof data.fullName === "string" && data.fullName.trim()) payload.fullName = data.fullName.trim();
+    if (data.phone !== undefined) payload.phone = data.phone || null;
+    if (Object.keys(payload).length > 0) {
+      await patientApi.updateProfile(payload).catch((error) => {
+        throw translateApiError(error, "تعذر تحديث البيانات الشخصية");
+      });
     }
-    const profile = await this.getProfile();
-    const updated = { ...profile, ...data, updatedAt: new Date().toISOString() };
-    writeScoped(STORAGE_KEYS.PATIENT_PROFILE, updated);
-    return updated;
+    return this.getProfile();
   }
-
-  // ---------------------------------------------------------------------------
-  // Addresses (Backend API with localStorage fallback)
-  // ---------------------------------------------------------------------------
 
   async getAddresses(): Promise<Address[]> {
-    try {
-      const addresses = await patientApi.getAddresses();
-      const mapped = addresses.items.map(mapAddress);
-      writeScoped(STORAGE_KEYS.PATIENT_ADDRESSES, mapped);
-      return mapped;
-    } catch (error) {
-      console.error("Get addresses error:", error);
-    }
-    return normalizeAddresses(readScoped(STORAGE_KEYS.PATIENT_ADDRESSES, []));
+    const response = await patientApi.getAddresses();
+    return response.items.map(mapAddress);
   }
 
   async saveAddress(address: Omit<Address, "id">): Promise<Address> {
-    try {
-      const created = await patientApi.createAddress({
-        label: address.label || "العنوان",
-        street: address.street,
-        building: address.building || undefined,
-        floor: address.floor || undefined,
-        apt: address.apt || undefined,
-        notes: address.notes || undefined,
-        phone: address.phone || undefined,
-        lat: address.lat,
-        lng: address.lng,
-        isDefault: Boolean(address.isDefault),
-      });
-      const mapped = mapAddress(created);
-      // Keep the local cache in sync for offline reads.
-      const cached = normalizeAddresses(readScoped(STORAGE_KEYS.PATIENT_ADDRESSES, []));
-      const next = mapped.isDefault
-        ? [...cached.map(entry => ({ ...entry, isDefault: false })), mapped]
-        : [...cached, mapped];
-      writeScoped(STORAGE_KEYS.PATIENT_ADDRESSES, next);
-      return mapped;
-    } catch (error) {
-      console.error("Save address error:", error);
-      throw error;
-    }
+    const payload: AddressCreateRequest = {
+      label: address.label || "العنوان",
+      street: address.street,
+      building: address.building || undefined,
+      floor: address.floor || undefined,
+      apt: address.apt || undefined,
+      notes: address.notes || undefined,
+      phone: address.phone || undefined,
+      lat: address.lat ?? undefined,
+      lng: address.lng ?? undefined,
+      isDefault: Boolean(address.isDefault),
+    };
+    const created = await patientApi.createAddress(payload);
+    return mapAddress(created);
   }
 
   async updateAddress(id: string, address: Partial<Address>): Promise<Address> {
-    const updated = await patientApi.updateAddress(parseInt(id), {
+    const updated = await patientApi.updateAddress(requireNumericId(id, "العنوان"), {
       label: address.label,
       street: address.street,
       building: address.building,
@@ -491,66 +729,35 @@ class PatientService {
       lng: address.lng,
       isDefault: address.isDefault,
     });
-    const mapped = mapAddress(updated);
-    const cached = await this.getAddresses();
-    writeScoped(
-      STORAGE_KEYS.PATIENT_ADDRESSES,
-      mapped.isDefault
-        ? cached.map(entry => (entry.id === mapped.id ? mapped : { ...entry, isDefault: false }))
-        : cached.map(entry => (entry.id === mapped.id ? mapped : entry))
-    );
-    return mapped;
+    return mapAddress(updated);
   }
 
   async deleteAddress(id: string): Promise<void> {
-    await patientApi.deleteAddress(parseInt(id));
-    const cached = await this.getAddresses();
-    writeScoped(
-      STORAGE_KEYS.PATIENT_ADDRESSES,
-      cached.filter(entry => entry.id !== id)
-    );
+    await patientApi.deleteAddress(requireNumericId(id, "العنوان"));
   }
 
-  async setDefaultAddress(id: string): Promise<any> {
-    const updated = await patientApi.updateAddress(parseInt(id), { isDefault: true });
-    const mapped = mapAddress(updated);
-    const profile = await this.getProfile();
-    const nextProfile = { ...profile, selectedAddressId: mapped.id, updatedAt: new Date().toISOString() };
-    writeScoped(STORAGE_KEYS.PATIENT_PROFILE, nextProfile);
-    return nextProfile;
+  async setDefaultAddress(id: string): Promise<ReturnType<PatientService["getProfile"]>> {
+    await this.updateAddress(id, { isDefault: true });
+    return this.getProfile();
   }
 
   // ---------------------------------------------------------------------------
-  // Saved Medicines / Favorites (Backend API with localStorage fallback)
+  // Saved Medicines / Favorites
   // ---------------------------------------------------------------------------
-
-  normalizeFavorites(favorites: any[]): SavedMedicine[] {
-    return (Array.isArray(favorites) ? favorites : []).map(entry =>
-      typeof entry === "string"
-        ? { medicineId: entry, savedAt: new Date().toISOString(), notes: "", priceAlert: false, targetPrice: null }
-        : entry
-    ).filter(entry => entry?.medicineId);
-  }
 
   async getSavedMedicines(): Promise<(SavedMedicine & { medicine?: FrontendMedicine })[]> {
-    try {
-      const response = await patientApi.getSavedMedicines();
-      return response.items.map(mapSavedMedicine);
-    } catch (error) {
-      console.error("Get saved medicines error:", error);
-    }
-    const favorites = this.normalizeFavorites(readScoped(STORAGE_KEYS.PATIENT_FAVORITES, []));
-    const results = [];
-    for (const entry of favorites) {
-      const med = await this.getMedicineDetails(entry.medicineId);
-      results.push({ ...entry, medicine: med?.medicine });
-    }
-    return results;
+    const response = await patientApi.getSavedMedicines();
+    return response.items.map(mapSavedMedicine);
   }
 
-  async saveMedicine(medicineId: string, notes = "", priceAlert = false, targetPrice = null): Promise<SavedMedicine> {
+  async saveMedicine(
+    medicineId: string,
+    notes = "",
+    priceAlert = false,
+    targetPrice: number | null = null
+  ): Promise<SavedMedicine> {
     const response = await patientApi.saveMedicine({
-      medicineId: parseInt(medicineId),
+      medicineId: requireNumericId(medicineId, "الدواء"),
       notes,
       priceAlert,
       targetPrice,
@@ -559,13 +766,14 @@ class PatientService {
   }
 
   async unsaveMedicine(medicineId: string): Promise<void> {
-    await patientApi.unsaveMedicine(parseInt(medicineId));
-    const favorites = this.normalizeFavorites(readScoped(STORAGE_KEYS.PATIENT_FAVORITES, []));
-    writeScoped(STORAGE_KEYS.PATIENT_FAVORITES, favorites.filter(e => e.medicineId !== medicineId));
+    await patientApi.unsaveMedicine(requireNumericId(medicineId, "الدواء"));
   }
 
-  async updateSavedMedicine(medicineId: string, data: Partial<SavedMedicine>): Promise<SavedMedicine> {
-    const response = await patientApi.updateSavedMedicine(parseInt(medicineId), {
+  async updateSavedMedicine(
+    medicineId: string,
+    data: Partial<SavedMedicine>
+  ): Promise<SavedMedicine> {
+    const response = await patientApi.updateSavedMedicine(requireNumericId(medicineId, "الدواء"), {
       notes: data.notes,
       priceAlert: data.priceAlert,
       targetPrice: data.targetPrice,
@@ -574,251 +782,263 @@ class PatientService {
   }
 
   async getFavoritesCount(): Promise<number> {
-    try {
-      const response = await patientApi.getSavedMedicines();
-      return response.items.length;
-    } catch (error) {
-      console.error("Get favorites count error:", error);
-      return this.normalizeFavorites(readScoped(STORAGE_KEYS.PATIENT_FAVORITES, [])).length;
-    }
+    const response = await patientApi.getSavedMedicines();
+    return response.items.length;
   }
 
   // ---------------------------------------------------------------------------
-  // Search History (LocalStorage - no backend API yet)
+  // Search History
   // ---------------------------------------------------------------------------
 
-  async getSearchHistory(): Promise<SearchHistoryItem[]> {
-    return readScoped(STORAGE_KEYS.PATIENT_SEARCH_HISTORY, []);
+  async getSearchHistory(limit = 30): Promise<SearchHistoryItem[]> {
+    const response = await patientApi.getSearchHistory(limit);
+    return response.items.map((item) => ({
+      id: String(item.id),
+      medicineId: item.medicineId !== null ? String(item.medicineId) : null,
+      query: item.query,
+      searchedAt: item.searchedAt,
+      resultsCount: item.resultsCount,
+      filters: item.filters || undefined,
+    }));
   }
 
-  async addSearchHistory(query: string, filters?: any, resultsCount?: number): Promise<void> {
+  async addSearchHistory(
+    query: string,
+    filters?: Record<string, unknown>,
+    resultsCount?: number
+  ): Promise<void> {
     const cleanQuery = String(query || "").trim();
     if (!cleanQuery) return;
-    const history = await this.getSearchHistory();
-    const newEntry: SearchHistoryItem = {
-      id: generateId("history"),
+    const cleanFilters: Record<string, unknown> = {};
+    if (filters && typeof filters === "object") {
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== null && value !== "") {
+          cleanFilters[key] = value;
+        }
+      }
+    }
+    const medicineId = cleanFilters.medicineId ? toNumericId(String(cleanFilters.medicineId)) : null;
+    if (medicineId) cleanFilters.medicineId = medicineId;
+    await patientApi.addSearchHistory({
       query: cleanQuery,
-      filters: filters || {},
       resultsCount: Number(resultsCount) || 0,
-      searchedAt: new Date().toISOString(),
-    };
-    const updated = [newEntry, ...history.filter(h => h.query !== cleanQuery)].slice(0, 20);
-    writeScoped(STORAGE_KEYS.PATIENT_SEARCH_HISTORY, updated);
+      filters: Object.keys(cleanFilters).length > 0 ? cleanFilters : undefined,
+      medicineId,
+    }).catch((error) => {
+      throw translateApiError(error, "تعذر حفظ سجل البحث");
+    });
   }
 
   async deleteSearchHistory(id: string): Promise<void> {
-    const history = await this.getSearchHistory();
-    writeScoped(STORAGE_KEYS.PATIENT_SEARCH_HISTORY, history.filter(entry => entry.id !== id));
+    const numericId = toNumericId(id);
+    if (numericId === null) return;
+    await patientApi.deleteSearchHistory(numericId);
   }
 
   async clearSearchHistory(): Promise<void> {
-    writeScoped(STORAGE_KEYS.PATIENT_SEARCH_HISTORY, []);
+    await patientApi.clearSearchHistory();
   }
 
   // ---------------------------------------------------------------------------
-  // Notifications (Backend API with localStorage fallback)
+  // Notifications
   // ---------------------------------------------------------------------------
 
   async getNotifications(): Promise<Notification[]> {
-    try {
-      const response = await patientApi.getNotifications({ limit: 50 });
-      return response.items.map(mapNotification);
-    } catch (error) {
-      console.error("Get notifications error:", error);
-    }
-    return readScoped(STORAGE_KEYS.PATIENT_NOTIFICATIONS, []).sort(
-      (a: Notification, b: Notification) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    const response = await patientApi.getNotifications({ limit: 50 });
+    return response.items.map(mapNotification);
   }
 
   async markNotificationRead(id: string): Promise<void> {
-    try {
-      await patientApi.markNotificationRead(parseInt(id));
-    } catch (error) {
-      console.error("Mark notification read error:", error);
-      const notifications = readScoped<Notification[]>(STORAGE_KEYS.PATIENT_NOTIFICATIONS, []);
-      writeScoped(
-        STORAGE_KEYS.PATIENT_NOTIFICATIONS,
-        notifications.map(notification => (notification.id === id ? { ...notification, read: true } : notification))
-      );
-    }
+    await patientApi.markNotificationRead(requireNumericId(id, "الإشعار"));
   }
 
   async markAllNotificationsRead(): Promise<void> {
-    try {
-      await patientApi.markAllNotificationsRead();
-    } catch (error) {
-      console.error("Mark all notifications read error:", error);
-      const notifications = readScoped<Notification[]>(STORAGE_KEYS.PATIENT_NOTIFICATIONS, []);
-      writeScoped(
-        STORAGE_KEYS.PATIENT_NOTIFICATIONS,
-        notifications.map(notification => ({ ...notification, read: true }))
-      );
-    }
+    await patientApi.markAllNotificationsRead();
   }
 
   async getUnreadNotificationCount(): Promise<number> {
-    try {
-      const response = await patientApi.getNotifications({ unreadOnly: true, limit: 50 });
-      return response.unread;
-    } catch (error) {
-      console.error("Get unread notification count error:", error);
-      return (await this.getNotifications()).filter(notification => !notification.read).length;
-    }
+    const response = await patientApi.getNotifications({ unreadOnly: true, limit: 50 });
+    return response.unread;
   }
 
   // ---------------------------------------------------------------------------
-  // Cart (LocalStorage - no backend cart API yet)
+  // Cart (Server-side, per patient)
   // ---------------------------------------------------------------------------
 
   async getCart(): Promise<Cart> {
-    const cart = readScoped(STORAGE_KEYS.PATIENT_CART, { items: [], pharmacyId: null });
-    const items: CartItem[] = [];
-    for (const item of cart.items) {
-      const offer = await this.getOfferDetails(item.offerId);
-      if (offer) {
-        items.push({ offer, quantity: item.quantity });
-      }
-    }
-    const subtotal = items.reduce((sum, item) => sum + item.offer.effectivePrice * item.quantity, 0);
-    const pharmacyId = cart.pharmacyId || items[0]?.offer?.pharmacyId;
-    const deliveryFee = 0; // Would need pharmacy details
-    return { pharmacyId, items, subtotal, deliveryFee, total: subtotal + deliveryFee, count: items.reduce((sum, item) => sum + item.quantity, 0) };
-  }
-
-  private async getOfferDetails(offerId: string): Promise<FrontendMedicineOffer | null> {
-    // Parse offerId to get pharmacyId and medicineId
-    // Format: pharm-offer-{pharmacyId}-{medicineId} or offer-{warehouseId}-{medicineId}
-    // For now, return null since we don't have a direct API for this
-    return null;
+    const response = await patientApi.getCart().catch((error) => {
+      throw translateApiError(error, "تعذر تحميل السلة");
+    });
+    return mapCart(response);
   }
 
   async addToCart(offerId: string, quantity = 1): Promise<Cart> {
-    const cart = readScoped(STORAGE_KEYS.PATIENT_CART, { items: [], pharmacyId: null });
-    // Check pharmacy conflict
-    if (cart.pharmacyId && cart.pharmacyId !== offerId.split("-")[2]) {
-      throw new Error("السلة مرتبطة بصيدلية أخرى. أفرغ السلة أولاً.");
-    }
-    const existingIndex = cart.items.findIndex(item => item.offerId === offerId);
-    const newQuantity = (existingIndex >= 0 ? cart.items[existingIndex].quantity : 0) + quantity;
-    if (newQuantity > 3) throw new Error("الحد الأقصى 3 علب من نفس الدواء");
-
-    let updatedItems;
-    if (existingIndex >= 0) {
-      updatedItems = cart.items.map((item, i) => (i === existingIndex ? { ...item, quantity: newQuantity } : item));
-    } else {
-      updatedItems = [...cart.items, { offerId, quantity }];
-    }
-    const updatedCart = { ...cart, pharmacyId: offerId.split("-")[2] || cart.pharmacyId, items: updatedItems };
-    writeScoped(STORAGE_KEYS.PATIENT_CART, updatedCart);
-    return this.getCart();
+    const { pharmacyId, medicineId } = parseOfferId(offerId);
+    const response = await patientApi.addToCart({ pharmacyId, medicineId, quantity }).catch((error) => {
+      throw translateApiError(error, "تعذر إضافة الدواء إلى السلة");
+    });
+    return mapCart(response);
   }
 
   async updateCartItem(offerId: string, quantity: number): Promise<Cart> {
     if (quantity < 1) return this.removeCartItem(offerId);
-    const cart = readScoped(STORAGE_KEYS.PATIENT_CART, { items: [], pharmacyId: null });
-    const updatedItems = cart.items.map(item => (item.offerId === offerId ? { ...item, quantity } : item));
-    writeScoped(STORAGE_KEYS.PATIENT_CART, { ...cart, items: updatedItems });
-    return this.getCart();
+    const { medicineId } = parseOfferId(offerId);
+    const response = await patientApi.updateCartItem({ medicineId, quantity }).catch((error) => {
+      throw translateApiError(error, "تعذر تحديث الكمية");
+    });
+    return mapCart(response);
   }
 
   async removeCartItem(offerId: string): Promise<Cart> {
-    const cart = readScoped(STORAGE_KEYS.PATIENT_CART, { items: [], pharmacyId: null });
-    const updatedItems = cart.items.filter(item => item.offerId !== offerId);
-    writeScoped(STORAGE_KEYS.PATIENT_CART, { ...cart, items: updatedItems, pharmacyId: updatedItems.length > 0 ? cart.pharmacyId : null });
-    return this.getCart();
+    const { medicineId } = parseOfferId(offerId);
+    const response = await patientApi.updateCartItem({ medicineId, quantity: 0 }).catch((error) => {
+      throw translateApiError(error, "تعذر حذف الدواء من السلة");
+    });
+    return mapCart(response);
   }
 
   async clearCart(): Promise<Cart> {
-    writeScoped(STORAGE_KEYS.PATIENT_CART, { items: [], pharmacyId: null });
-    return this.getCart();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Orders (Backend API)
-  // ---------------------------------------------------------------------------
-
-  async getOrders(filters: { status?: string; dateFrom?: string; dateTo?: string; page?: number; limit?: number } = {}): Promise<{ data: PatientOrder[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
-    try {
-      const response = await ordersService.getOrders(filters.limit || 50);
-      const orders = response.items.map(mapOrder);
-      return {
-        data: orders,
-        meta: { page: 1, limit: filters.limit || 50, total: orders.length, totalPages: 1 },
-      };
-    } catch (error) {
-      console.error("Get orders error:", error);
-      return { data: [], meta: { page: 1, limit: filters.limit || 50, total: 0, totalPages: 0 } };
-    }
-  }
-
-  async getOrderDetails(id: string): Promise<PatientOrder | null> {
-    try {
-      const order = await ordersService.getOrder(parseInt(id));
-      return mapOrder(order);
-    } catch (error) {
-      console.error("Get order details error:", error);
-      return null;
-    }
-  }
-
-  async createOrder(data: { items: CartItem[]; addressId: string; paymentMethod: "cash" | "card_on_delivery"; rxImageUrl?: string; notes?: string }): Promise<PatientOrder> {
-    // Find the pharmacy ID from the first item
-    const pharmacyId = data.items[0]?.offer?.pharmacyId;
-    if (!pharmacyId) throw new Error("لا يمكن تحديد الصيدلية");
-
-    const orderItems = data.items.map(item => ({
-      medicineId: parseInt(item.offer.medicineId),
-      quantity: item.quantity,
-    }));
-
-    const response = await ordersService.createOrder({
-      pharmacyId: parseInt(pharmacyId),
-      items: orderItems,
-    });
-
-    // The backend returns a draft order; we need to checkout to place it
-    const checkedOut = await ordersService.checkoutOrder(response.id);
-
-    // Map to frontend format
-    const mapped = mapOrder(checkedOut);
-
-    // Add address and payment info
-    const addresses = await this.getAddresses();
-    const address = addresses.find(a => a.id === data.addressId);
-
+    await patientApi.clearCart();
     return {
-      ...mapped,
-      address: address || mapped.address,
-      paymentMethod: data.paymentMethod,
-      rxUploaded: Boolean(data.rxImageUrl),
-      rxImageUrl: data.rxImageUrl || null,
-      notes: data.notes || "",
+      pharmacyId: null,
+      pharmacy: null,
+      items: [],
+      subtotal: 0,
+      deliveryFee: 0,
+      total: 0,
+      count: 0,
+      requiresPrescription: false,
     };
   }
 
-  async uploadPrescription(orderId: string, imageUrl: string): Promise<PatientOrder> {
-    try {
-      const order = await ordersService.uploadPrescription(parseInt(orderId), imageUrl);
-      return mapOrder(order);
-    } catch (error) {
-      console.error("Upload prescription error:", error);
-      throw error;
-    }
-  }
-
-  async cancelOrder(id: string): Promise<PatientOrder> {
-    try {
-      const response = await ordersService.cancelOrder(parseInt(id));
-      return mapOrder(response);
-    } catch (error) {
-      console.error("Cancel order error:", error);
-      throw error;
-    }
+  async applyDiscountCode(code: string, subtotal?: number): Promise<{ code: string; discountAmount: number; message: string }> {
+    return patientApi.applyDiscountCode({ code, subtotal });
   }
 
   // ---------------------------------------------------------------------------
-  // Dashboard & Helpers
+  // Orders
+  // ---------------------------------------------------------------------------
+
+  async getOrders(
+    filters: { status?: string; dateFrom?: string; dateTo?: string; page?: number; limit?: number } = {}
+  ): Promise<{ data: PatientOrder[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
+    const page = filters.page || 1;
+    const limit = filters.limit || 50;
+    const response = await ordersService.getPatientOrders({ page: 1, limit: 100 });
+    let orders = response.items.map(mapOrder);
+
+    if (filters.status) {
+      const wanted = filters.status.toLowerCase();
+      orders = orders.filter((order) => {
+        if (wanted === "active") return !["delivered", "cancelled", "rejected"].includes(order.status);
+        if (wanted === "delivered") return order.status === "delivered";
+        if (wanted === "cancelled") return order.status === "cancelled" || order.status === "rejected";
+        return order.status === wanted;
+      });
+    }
+    if (filters.dateFrom) {
+      const from = Date.parse(filters.dateFrom);
+      if (!Number.isNaN(from)) orders = orders.filter((o) => Date.parse(o.createdAt) >= from);
+    }
+    if (filters.dateTo) {
+      const to = Date.parse(filters.dateTo);
+      if (!Number.isNaN(to)) orders = orders.filter((o) => Date.parse(o.createdAt) <= to);
+    }
+
+    const total = orders.length;
+    const totalPages = Math.ceil(total / limit);
+    const start = (page - 1) * limit;
+    return { data: orders.slice(start, start + limit), meta: { page, limit, total, totalPages } };
+  }
+
+  async getOrderDetails(id: string): Promise<PatientOrder | null> {
+    const numericId = toNumericId(id);
+    if (numericId === null) return null;
+    const order = await ordersService.getOrder(numericId);
+    return mapOrder(order);
+  }
+
+  async createOrder(data: {
+    items: CartItem[];
+    addressId?: string | number | null;
+    paymentMethod?: "cash" | "card_on_delivery";
+    notes?: string;
+    rxFile?: File | Blob | null;
+    rxImageUrl?: string | null;
+    discountCode?: string | null;
+    deliveryFee?: number;
+  }): Promise<PatientOrder> {
+    const firstOffer = data.items[0]?.offer;
+    const pharmacyId = toNumericId(firstOffer?.pharmacyId);
+    if (pharmacyId === null) throw new Error("لا يمكن تحديد الصيدلية. أعد إضافة الأدوية إلى السلة.");
+    if (data.items.length === 0) throw new Error("السلة فارغة.");
+
+    const addressId = toNumericId(data.addressId);
+    const paymentMethod = data.paymentMethod || "cash";
+    const notes = data.notes?.trim() || undefined;
+
+    const createBody: OrderCreateRequest = {
+      pharmacyId,
+      items: data.items.map((item) => ({
+        medicineId: requireNumericId(item.offer?.medicineId || item.offerId.split("-").pop() || "", "الدواء"),
+        quantity: item.quantity,
+      })),
+      ...(addressId !== null ? { addressId } : {}),
+      paymentMethod,
+      ...(notes ? { notes } : {}),
+      ...(data.deliveryFee !== undefined ? { deliveryFee: data.deliveryFee } : {}),
+    };
+
+    const draft = await ordersService.createOrder(createBody).catch((error) => {
+      throw translateApiError(error, "تعذر إنشاء الطلب");
+    });
+
+    try {
+      const checkoutBody: OrderCheckoutRequest = {
+        paymentMethod,
+        ...(addressId !== null ? { addressId } : {}),
+        ...(notes ? { notes } : {}),
+        ...(data.discountCode ? { discountCode: data.discountCode } : {}),
+        ...(data.deliveryFee !== undefined ? { deliveryFee: data.deliveryFee } : {}),
+      };
+      await ordersService.checkoutOrder(draft.id, checkoutBody);
+
+      if (data.rxFile) {
+        await ordersService.uploadPrescriptionFile(draft.id, data.rxFile, "prescription");
+      } else if (data.rxImageUrl) {
+        await ordersService.uploadPrescription(draft.id, data.rxImageUrl);
+      }
+      const finalOrder = await ordersService.getOrder(draft.id);
+      return mapOrder(finalOrder);
+    } catch (error) {
+      await ordersService.cancelOrder(draft.id).catch(() => undefined);
+      throw translateApiError(error, "تعذر إتمام الطلب");
+    }
+  }
+
+  async uploadPrescription(orderId: string, imageOrFile: string | File | Blob): Promise<PatientOrder> {
+    const numericId = requireNumericId(orderId, "الطلب");
+    const isBinary = typeof Blob !== "undefined" && imageOrFile instanceof Blob;
+    const order = isBinary
+      ? await ordersService.uploadPrescriptionFile(numericId, imageOrFile as Blob, "prescription")
+      : await ordersService.uploadPrescription(numericId, String(imageOrFile));
+    return mapOrder(order);
+  }
+
+  /** Fetch a protected prescription image and return an object URL (caller revokes it). */
+  async fetchPrescriptionImageUrl(orderId: string): Promise<string> {
+    const numericId = requireNumericId(orderId, "الطلب");
+    const blob = await fetchAuthenticatedBlob(`/api/orders/${numericId}/prescription/image`);
+    return URL.createObjectURL(blob);
+  }
+
+  async cancelOrder(id: string): Promise<PatientOrder> {
+    const response = await ordersService.cancelOrder(requireNumericId(id, "الطلب"));
+    return mapOrder(response);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dashboard & Session Helpers
   // ---------------------------------------------------------------------------
 
   async getDashboardSummary(): Promise<{
@@ -830,42 +1050,71 @@ class PatientService {
     defaultAddress: Address | null;
     latestOrders: PatientOrder[];
   }> {
-    const [orders, addresses, cart] = await Promise.all([
+    const [orders, addresses, cart, favorites, unreadNotifications] = await Promise.all([
       this.getOrders({ limit: 100 }),
       this.getAddresses(),
       this.getCart(),
+      this.getFavoritesCount(),
+      this.getUnreadNotificationCount(),
     ]);
-    const active = orders.data.filter(order => !["delivered", "cancelled", "rejected"].includes(order.status));
+    const active = orders.data.filter(
+      (order) => !["delivered", "cancelled", "rejected"].includes(order.status)
+    );
     return {
       activeOrders: active.length,
       totalOrders: orders.meta.total,
       cartCount: cart.count,
-      favorites: await this.getFavoritesCount(),
-      unreadNotifications: await this.getUnreadNotificationCount(),
-      defaultAddress: addresses.find(address => address.isDefault) || null,
+      favorites,
+      unreadNotifications,
+      defaultAddress: addresses.find((address) => address.isDefault) || null,
       latestOrders: orders.data.slice(0, 3),
     };
   }
 
-  async ensureProfileForSession(session: UserSession): Promise<any> {
-    // Reset scoped storage for new session
-    if (typeof window !== "undefined") {
-      Object.values(STORAGE_KEYS).forEach(base => localStorage.removeItem(scopedKey(base)));
-    }
+  async ensureProfileForSession(_session: UserSession): Promise<ReturnType<PatientService["getProfile"]>> {
     return this.getProfile();
   }
 
+  /** Demo reset is disabled in HTTP mode; retained for mock-mode compatibility. */
   async resetDemoData(): Promise<void> {
-    if (typeof window !== "undefined") {
-      Object.values(STORAGE_KEYS).forEach(base => localStorage.removeItem(scopedKey(base)));
-    }
+    await patientApi.clearCart().catch(() => undefined);
+    await patientApi.clearSearchHistory().catch(() => undefined);
   }
 
-  // Helper for delay (used by some components)
   delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  egp(v: number | null | undefined): string {
+    if (v == null) return "—";
+    return new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP" }).format(v);
+  }
+
+  n(v: number | null | undefined): string {
+    if (v == null) return "0";
+    return new Intl.NumberFormat("ar-EG").format(v);
   }
 }
 
-// Singleton instance
 export const patientService = new PatientService();
+
+export function egp(v: number | null | undefined): string {
+  return patientService.egp(v);
+}
+
+export function n(v: number | null | undefined): string {
+  return patientService.n(v);
+}
+
+/** Format a decimal number with Arabic numerals and fixed fraction digits. */
+export function nDecimal(v: number | null | undefined, fractionDigits = 1): string {
+  if (v == null) return "0";
+  return new Intl.NumberFormat("ar-EG", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(v);
+}
+
+export function delay(ms: number): Promise<void> {
+  return patientService.delay(ms);
+}

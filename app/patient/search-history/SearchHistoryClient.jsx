@@ -10,8 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { Badge, CategoryBadge } from "@/components/ui";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { n } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { n, patientService } from "@/lib/services/patient";
 
 const categoryLabels = {
   pain: "مسكنات",
@@ -36,7 +35,7 @@ export default function SearchHistoryClient() {
   const loadHistory = async () => {
     setLoading(true);
     try {
-      const h = await mockPatientService.getSearchHistory();
+      const h = await patientService.getSearchHistory();
       setHistory(h);
     } catch (error) {
       console.error("Error loading search history:", error);
@@ -54,11 +53,11 @@ export default function SearchHistoryClient() {
   const removeFromHistory = async (item) => {
     try {
       if (item.id) {
-        await mockPatientService.deleteSearchHistory(item.id);
+        await patientService.deleteSearchHistory(item.id);
       } else {
-        const fresh = await mockPatientService.getSearchHistory();
+        const fresh = await patientService.getSearchHistory();
         const match = fresh.find((entry) => entry.query === item.query);
-        if (match) await mockPatientService.deleteSearchHistory(match.id);
+        if (match) await patientService.deleteSearchHistory(match.id);
       }
       setHistory(prev => prev.filter(h => (item.id ? h.id !== item.id : h.query !== item.query)));
       toast.success("تم الحذف من السجل");
@@ -69,7 +68,7 @@ export default function SearchHistoryClient() {
 
   const clearAllHistory = async () => {
     try {
-      await mockPatientService.clearSearchHistory();
+      await patientService.clearSearchHistory();
       setHistory([]);
       toast.success("تم مسح سجل البحث بالكامل");
     } catch (error) {

@@ -6,13 +6,11 @@ import { useRouter } from "next/navigation";
 import { Search, Heart, Building2, Package, Clock, MapPin, Pill, Bell, Plus, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
 import { Card, CardContent } from "@/components/ui";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import { Badge, RxBadge } from "@/components/ui";
 import { MedicineThumb } from "@/components/maros";
-import { getPharmacyOffersForMedicine, pharmacies } from "@/data/mock";
 import { cn } from "@/lib/utils";
-import { egp } from "@/lib/data";
-import { mockPatientService } from "@/services/mock/patient.service";
+import { egp, n, patientService } from "@/lib/services/patient";
 
 export default function PatientDashboardPage() {
   const router = useRouter();
@@ -20,24 +18,30 @@ export default function PatientDashboardPage() {
   const [profile, setProfile] = useState(null);
   const [saved, setSaved] = useState([]);
   const [history, setHistory] = useState([]);
+  const [pharmacies, setPharmacies] = useState([]);
   const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
     Promise.all([
-      mockPatientService.getDashboardSummary(),
-      mockPatientService.getProfile(),
-      mockPatientService.getSavedMedicines(),
-      mockPatientService.getSearchHistory(),
+      patientService.getDashboardSummary(),
+      patientService.getProfile(),
+      patientService.getSavedMedicines(),
+      patientService.getSearchHistory(),
+      patientService.getPharmacies({ limit: 3 }),
     ])
-      .then(([nextSummary, nextProfile, nextSaved, nextHistory]) => {
+      .then(([nextSummary, nextProfile, nextSaved, nextHistory, nextPharmacies]) => {
         if (!active) return;
         setSummary(nextSummary);
         setProfile(nextProfile);
         setSaved(nextSaved);
         setHistory(nextHistory.slice(0, 6));
+        setPharmacies(nextPharmacies);
       })
-      .catch(() => {});
+      .catch((error) => active && setLoadError(error.message || "تعذر تحميل لوحة التحكم"))
+      .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
@@ -53,6 +57,9 @@ export default function PatientDashboardPage() {
     const value = query.trim();
     router.push(value ? `/patient/medicines?q=${encodeURIComponent(value)}` : "/patient/medicines");
   };
+
+  if (loading) return <LoadingState message="جاري تحميل لوحة التحكم..." />;
+  if (loadError) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
 
   return (
     <div className="space-y-6">
@@ -219,13 +226,7 @@ export default function PatientDashboardPage() {
             {saved.slice(0, 4).map((entry) => {
               const med = entry.medicine;
               if (!med) return null;
-              const offers = getPharmacyOffersForMedicine(med.id);
-              const availableOffers = offers.filter((o) => o.availability !== "out_of_stock");
-              const bestPrice = availableOffers.length > 0 ? Math.min(...availableOffers.map((o) => o.effectivePrice)) : null;
-
-              return (
-                <SavedMedicineCard key={med.id} medicine={med} bestPrice={bestPrice} />
-              );
+              return <SavedMedicineCard key={med.id} medicine={med} />;
             })}
           </div>
         )}
@@ -240,18 +241,22 @@ export default function PatientDashboardPage() {
             </div>
             <div>
               <h2 className="text-lg font-bold text-navy">الصيدليات القريبة</h2>
-              <p className="text-sm text-muted-foreground">{pharmacies.filter(p => p.isOpen).length} صيدلية مفتوحة الآن</p>
+              <p className="text-sm text-muted-foreground">{n(pharmacies.length)} صيدلية متاحة</p>
             </div>
           </div>
           <Button variant="ghost" size="sm" asChild>
             <Link href="/patient/pharmacies">عرض الكل <ArrowRight className="size-3 ms-1" /></Link>
           </Button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {pharmacies.filter(p => p.isOpen).slice(0, 3).map((pharmacy) => (
-            <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} />
-          ))}
-        </div>
+        {pharmacies.length === 0 ? (
+          <p className="text-sm text-muted-foreground">لا توجد صيدليات مسجلة حالياً.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {pharmacies.slice(0, 3).map((pharmacy) => (
+              <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Quick Actions */}
@@ -315,10 +320,8 @@ function StatCard({ icon: Icon, label, value, color, href }) {
   );
 }
 
-function SavedMedicineCard({ medicine, bestPrice }) {
-  const offers = getPharmacyOffersForMedicine(medicine.id);
-  const availableOffers = offers.filter((o) => o.availability !== "out_of_stock");
-
+function SavedMedicineCard({ medicine }) {
+  const referencePrice = medicine.price ?? medicine.referencePriceEgp ?? null;
   return (
     <Link href={`/patient/medicines/${medicine.id}`}>
       <Card className="p-4 transition-shadow hover:shadow-md">
@@ -329,7 +332,7 @@ function SavedMedicineCard({ medicine, bestPrice }) {
             <p className="text-sm text-muted-foreground">{medicine.activeIngredient} • {medicine.strength}</p>
             <div className="flex items-center gap-2">
               {medicine.requiresPrescription && <RxBadge />}
-              {bestPrice && <span className="text-sm font-bold text-teal">{egp(bestPrice)}</span>}
+              {referencePrice && <span className="text-sm font-bold text-teal">{egp(referencePrice)}</span>}
             </div>
           </div>
         </div>
@@ -350,17 +353,16 @@ function PharmacyCard({ pharmacy }) {
             <h4 className="font-semibold text-navy">{pharmacy.name}</h4>
             <p className="text-sm text-muted-foreground">{pharmacy.area}</p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <MapPin className="size-3" />
-                {pharmacy.distanceKm} كم
-              </span>
+              {pharmacy.distanceKm !== undefined && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="size-3" />
+                  {n(pharmacy.distanceKm)} كم
+                </span>
+              )}
               <span className="flex items-center gap-1">
                 <Pill className="size-3" />
-                {pharmacy.deliveryFee} ج.م توصيل
+                {egp(pharmacy.deliveryFee || 0)} توصيل
               </span>
-              <Badge variant={pharmacy.isOpen ? "success" : "destructive"} size="sm">
-                {pharmacy.isOpen ? "مفتوح" : "مغلق"}
-              </Badge>
             </div>
           </div>
         </div>
