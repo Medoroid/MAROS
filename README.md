@@ -1,5 +1,36 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
+## الحالة الحالية
+
+**آخر تحديث:** 2026-12-26
+
+| البوابة | الصفحات | الحالة |
+|---------|---------|--------|
+| المريض | 22 | ✅ يعمل (HTTP + SQLite) |
+| المريض القديم | 13 | ✅ يعمل |
+| الصيدلي | 24 | ✅ يعمل |
+| المخزن | 21 | ✅ يعمل |
+| الإدارة | 15 | ✅ يعمل |
+| Auth / مشترك | 9 | ✅ يعمل |
+| **الإجمالي** | **104** | ✅ |
+
+**الاختبارات:**
+- Backend: 85/85 ✅ (`npm test`)
+- Frontend: lint ✅ · build ✅ (104 صفحة)
+- E2E: 21 نجح · 45 فشل · 14 متخطى (80 اختباراً)
+
+**الباك إند:** `D:\DawaLink-Backend` (مُحدّث — CORS, `/api/pharmacist/patient-orders/*`, `/api/warehouses/search`)
+
+**المعروف والمؤجل (لا يمنع التسليم):**
+- ميزات Phase 3 (schema changes, SMTP, SSE, multipart upload)
+- ميزات Phase 7 (CSP, middleware, rate limit)
+- وحدات مخزن/صيدلي موسعة (دفعات، فروع، موظفون)
+
+**التشغيل:**
+- Frontend: `npm run dev` (3210) أو `npm run build && npx next start -p 3212`
+- Backend: `npm run dev` (5050)
+- معاً: `NEXT_PUBLIC_DATA_MODE=http NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:5050/api`
+
 ## Getting Started
 
 First, run the development server:
