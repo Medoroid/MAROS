@@ -220,7 +220,7 @@ export default function OrderDetailsClient() {
                 const medicine = item.medicine || order.itemSnapshots?.[index];
                 return (
                   <div key={item.id || item.offerId || index} className="flex items-center gap-3 border-b pb-3 last:border-0 last:pb-0">
-                    <MedicineThumb id={item.medicineId} />
+                    <MedicineThumb id={item.medicineId} name={medicine?.name} />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-navy">{medicine?.nameAr || medicine?.name || "دواء"}</p>
                       <p className="text-xs text-muted-foreground">{medicine?.strength} • الكمية {n(item.quantity)}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Boxes, ClipboardList, LayoutDashboard, Pill, Settings, ShieldCheck, Tag, UserRound, Warehouse } from "lucide-react";
+import { BarChart3, Bell, Boxes, Building2, ClipboardList, LayoutDashboard, Pill, RotateCcw, Settings, Tag, Truck, Warehouse } from "lucide-react";
 import { BusinessShell } from "@/components/dashboard/business-shell";
 import { DashboardLocaleProvider, useDashboardLocale } from "@/components/dashboard/locale";
 import { RoleUnauthorized } from "@/components/dashboard/role-unauthorized";
@@ -22,6 +22,10 @@ const NAV_SECTIONS = [
       { to: "/warehouse/orders", label: "طلبات الشراء", labelEn: "Purchase orders", icon: ClipboardList },
       { to: "/warehouse/inventory", label: "المخزون", labelEn: "Inventory", icon: Boxes },
       { to: "/warehouse/offers", label: "العروض", labelEn: "Offers", icon: Tag },
+      { to: "/warehouse/shipments", label: "الشحنات", labelEn: "Shipments", icon: Truck },
+      { to: "/warehouse/returns", label: "المرتجعات", labelEn: "Returns", icon: RotateCcw },
+      { to: "/warehouse/customers", label: "العملاء", labelEn: "Customers", icon: Building2 },
+      { to: "/warehouse/reports", label: "التقارير", labelEn: "Reports", icon: BarChart3 },
     ],
   },
   {

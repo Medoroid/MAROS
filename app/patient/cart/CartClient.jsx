@@ -98,7 +98,7 @@ export default function CartClient() {
           {cart.items.map(({ offer, quantity, lineTotal }) => (
             <Card key={offer.id}>
               <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                <MedicineThumb id={offer.medicineId} />
+                <MedicineThumb id={offer.medicineId} name={offer.medicine?.name} />
                 <div className="min-w-0 flex-1">
                   <Link href={`/patient/medicines/${offer.medicineId}`} className="font-bold text-navy hover:text-teal">
                     {offer.medicine?.nameAr}

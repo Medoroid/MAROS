@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { egp, getMedicine, getOffer, getPharmacy, n } from "@/lib/data";
+import { getMedicine as getDemoMedicine } from "@/data/seeds/demo-data.js";
 import { MAX_QTY, useStore } from "@/lib/store";
 import { isDemoEnabled } from "@/lib/auth/demo-mode";
 import { cn } from "@/lib/utils";
@@ -26,18 +27,17 @@ import { cn } from "@/lib/utils";
 /* ------------------------------------------------------------------ */
 
 /** Brand lockup — official logo assets (transparent PNG) from /public/images. */
-export function Logo({ className }) {
+export function Logo({ className, href = "/" }) {
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/images/logo m.png" alt="" aria-hidden="true" className="h-8 w-auto" />
+  );
+  if (href === null || href === false) {
+    return <span className={cn("flex items-center gap-2", className)}>{image}</span>;
+  }
   return (
-    <Link href="/" className={cn("flex items-center gap-2", className)} aria-label="MAROS">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/logo m.png" alt="" aria-hidden="true" className="h-8 w-auto" />
-      {/* <span dir="ltr" className="leading-none">
-      
-        <img src="/images/logo n.png" alt="MAROS" className="block h-4 w-auto" />
-        <span className="hidden font-brand text-[9px] tracking-wide text-muted-foreground sm:block">
-          Better Access · Better Care
-        </span>
-      </span> */}
+    <Link href={href} className={cn("flex items-center gap-2", className)} aria-label="MAROS">
+      {image}
     </Link>
   );
 }
@@ -279,12 +279,13 @@ export function RxBadge() {
 /* ------------------------------------------------------------------ */
 
 export function MedicineThumb({ id, name, className }) {
-  // The demo catalogue in lib/data.js only covers a subset of the ids used by
-  // the mock search service (m1..m74). An unknown id must never take the whole
-  // page down — fall back to the caller's name, then to a neutral "Rx" tile.
-  const m = getMedicine(id);
-  const source = m?.name || name || "";
-  const label = source.trim().slice(0, 2).toUpperCase() || "Rx";
+  // Patient screens pass the medicine name from the HTTP catalog or the demo
+  // source (74 medicines). Legacy call sites only pass an id, so fall back to
+  // the local catalogue first and then the demo source (covers m31..m74). An
+  // unknown id must never take the whole page down — fall back to "Rx".
+  const m = getMedicine(id) || getDemoMedicine(id);
+  const source = (name || m?.name || "").trim();
+  const label = source.slice(0, 2).toUpperCase() || "Rx";
   return (
     <div
       className={cn("grid size-14 shrink-0 place-items-center rounded-md border bg-soft-blue font-brand text-xs font-bold text-navy", className)}

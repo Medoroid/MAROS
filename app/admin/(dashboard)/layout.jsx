@@ -5,6 +5,8 @@ import {
   Activity,
   Bell,
   Building2,
+  BarChart4,
+  CheckCircle2,
   ClipboardList,
   FolderTree,
   LayoutDashboard,
@@ -12,6 +14,7 @@ import {
   Settings,
   ShieldCheck,
   Store,
+  Tag,
   Users,
   Warehouse,
 } from "lucide-react";
@@ -46,6 +49,10 @@ const NAV_SECTIONS = [
       { to: "/admin/medicines", label: "كتالوج الأدوية", labelEn: "Medicine catalogue", icon: Pill },
       { to: "/admin/orders", label: "مركز الطلبات", labelEn: "Orders center", icon: ClipboardList },
       { to: "/admin/categories", label: "التصنيفات", labelEn: "Categories", icon: FolderTree },
+      { to: "/admin/roles", label: "الأدوار", labelEn: "Roles", icon: ShieldCheck },
+      { to: "/admin/approvals", label: "الاعتمادات", labelEn: "Approvals", icon: CheckCircle2 },
+      { to: "/admin/offers", label: "عروض المنصة", labelEn: "Platform offers", icon: Tag },
+      { to: "/admin/analytics", label: "التحليلات", labelEn: "Analytics", icon: BarChart4 },
     ],
   },
   {

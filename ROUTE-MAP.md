@@ -24,33 +24,35 @@
 
 ---
 
+> **تحديث الجرد:** يوجد 104 مسار صفحة فعليًا في app. من صفوف السجل السابق 60 موجودة و99 غير موجودة بالاسم نفسه. الوسم Planned / Naming mismatch يحتاج مراجعة قبل اعتماد المسار.
+
 ## Complete Route Registry
 
 ### 1. Public Home & Landing
 
 | Route | Component | Layout | Auth | Description |
 |-------|-----------|--------|------|-------------|
-| `/` | `HomePage` (`HomeScreen`) | `(app)` | Public | Patient shopping home: search, active order, categories, nearby pharmacies |
-| `/landing` | `LandingPage` | `(landing)` | Public | Marketing landing: hero, platform overview, role selection, FAQ, footer |
-| `/en` | `LandingPage` | `(landing)` | Public | English version (future) |
+| `/` | `HomePage` (`HomeScreen`) | `(app)` | Public | Patient shopping home: search, active order, categories, nearby pharmacies · **Implemented** |
+| `/landing` | `LandingPage` | `(landing)` | Public | Marketing landing: hero, platform overview, role selection, FAQ, footer · **Implemented** |
+| `/en` | `LandingPage` | `(landing)` | Public | English version (future) · **Planned / Naming mismatch** |
 
 ### 2. Authentication
 
 | Route | Component | Layout | Auth | Description |
 |-------|-----------|--------|------|-------------|
-| `/auth/patient/login` | `PatientLoginPage` | `(auth)` | Public | Patient login form + demo credentials |
-| `/auth/patient/register` | `PatientRegisterPage` | `(auth)` | Public | Patient registration (demo) |
-| `/auth/patient/forgot-password` | `PatientForgotPasswordPage` | `(auth)` | Public | Password reset request |
-| `/auth/patient/reset-password` | `PatientResetPasswordPage` | `(auth)` | Public | Password reset form |
-| `/auth/pharmacist/login` | `PharmacistLoginPage` | `(auth)` | Public | Pharmacist login + demo fill |
-| `/auth/pharmacist/register` | `PharmacistRegisterPage` | `(auth)` | Public | Pharmacy registration (pending approval) |
-| `/auth/pharmacist/forgot-password` | `PharmacistForgotPasswordPage` | `(auth)` | Public | Password reset request |
-| `/auth/pharmacist/reset-password` | `PharmacistResetPasswordPage` | `(auth)` | Public | Password reset form |
-| `/auth/warehouse/login` | `WarehouseLoginPage` | `(auth)` | Public | Warehouse login |
-| `/auth/warehouse/register` | `WarehouseRegisterPage` | `(auth)` | Public | Warehouse registration (pending approval) |
-| `/auth/warehouse/forgot-password` | `WarehouseForgotPasswordPage` | `(auth)` | Public | Password reset request |
-| `/auth/warehouse/reset-password` | `WarehouseResetPasswordPage` | `(auth)` | Public | Password reset form |
-| `/admin/login` | `AdminLoginPage` | `(auth)` | Public | Super Admin login (hidden from landing) |
+| `/auth/patient/login` | `PatientLoginPage` | `(auth)` | Public | Patient login form + demo credentials · **Implemented** |
+| `/auth/patient/register` | `PatientRegisterPage` | `(auth)` | Public | Patient registration (demo) · **Implemented** |
+| `/auth/patient/forgot-password` | `PatientForgotPasswordPage` | `(auth)` | Public | Password reset request · **Implemented** |
+| `/auth/patient/reset-password` | `PatientResetPasswordPage` | `(auth)` | Public | Password reset form · **Planned / Naming mismatch** |
+| `/auth/pharmacist/login` | `PharmacistLoginPage` | `(auth)` | Public | Pharmacist login + demo fill · **Implemented** |
+| `/auth/pharmacist/register` | `PharmacistRegisterPage` | `(auth)` | Public | Pharmacy registration (pending approval) · **Planned / Naming mismatch** |
+| `/auth/pharmacist/forgot-password` | `PharmacistForgotPasswordPage` | `(auth)` | Public | Password reset request · **Planned / Naming mismatch** |
+| `/auth/pharmacist/reset-password` | `PharmacistResetPasswordPage` | `(auth)` | Public | Password reset form · **Planned / Naming mismatch** |
+| `/auth/warehouse/login` | `WarehouseLoginPage` | `(auth)` | Public | Warehouse login · **Implemented** |
+| `/auth/warehouse/register` | `WarehouseRegisterPage` | `(auth)` | Public | Warehouse registration (pending approval) · **Planned / Naming mismatch** |
+| `/auth/warehouse/forgot-password` | `WarehouseForgotPasswordPage` | `(auth)` | Public | Password reset request · **Planned / Naming mismatch** |
+| `/auth/warehouse/reset-password` | `WarehouseResetPasswordPage` | `(auth)` | Public | Password reset form · **Planned / Naming mismatch** |
+| `/admin/login` | `AdminLoginPage` | `(auth)` | Public | Super Admin login (hidden from landing) · **Implemented** |
 
 ### 3. Patient Portal (`/patient/*`)
 
@@ -58,22 +60,22 @@
 
 | Route | Component | Auth | Description |
 |-------|-----------|------|-------------|
-| `/patient` | `redirect → /patient/dashboard` | Patient | Entry point |
-| `/patient/dashboard` | `PatientDashboardPage` | Patient | Welcome, search bar, recent searches, saved meds, nearby pharmacies, notifications, quick actions |
-| `/patient/medicines` | `PatientMedicineSearchPage` | Patient | Advanced search: name, ingredient, strength, manufacturer, category, price, availability, form, sort |
-| `/patient/medicines/[id]` | `PatientMedicineDetailsPage` | Patient | Full details: images, description, category, availability, price comparison table |
-| `/patient/medicines/[id]/pharmacies` | `PatientMedicinePharmaciesPage` | Patient | List of pharmacies with this medicine: price, stock, distance, hours, contact, map |
-| `/patient/pharmacies/[id]` | `PatientPharmacyDetailsPage` | Patient | Pharmacy profile, medicines list, prices, hours, map |
-| `/patient/saved-medicines` | `PatientSavedMedicinesPage` | Patient | Categorized saved medicines with notes, price alerts, remove action |
-| `/patient/search-history` | `PatientSearchHistoryPage` | Patient | Paginated, filterable history with "search again" action |
-| `/patient/notifications` | `PatientNotificationsPage` | Patient | Categorized notifications, actions, mark all read |
-| `/patient/profile` | `PatientProfilePage` | Patient | View/edit profile, avatar, contact info |
-| `/patient/profile/edit` | `PatientEditProfilePage` | Patient | Edit form with validation |
-| `/patient/addresses` | `PatientAddressesPage` | Patient | Address list (CRUD) |
-| `/patient/addresses/new` | `PatientAddressFormPage` | Patient | Add new address |
-| `/patient/addresses/[id]/edit` | `PatientAddressFormPage` | Patient | Edit address |
-| `/patient/settings` | `PatientSettingsPage` | Patient | Language, notifications, privacy, demo reset, logout |
-| `/patient/help` | `PatientHelpPage` | Patient | FAQ, contact form, chat placeholder, documentation links |
+| `/patient` | `redirect → /patient/dashboard` | Patient | Entry point · **Implemented** |
+| `/patient/dashboard` | `PatientDashboardPage` | Patient | Welcome, search bar, recent searches, saved meds, nearby pharmacies, notifications, quick actions · **Implemented** |
+| `/patient/medicines` | `PatientMedicineSearchPage` | Patient | Advanced search: name, ingredient, strength, manufacturer, category, price, availability, form, sort · **Implemented** |
+| `/patient/medicines/[id]` | `PatientMedicineDetailsPage` | Patient | Full details: images, description, category, availability, price comparison table · **Implemented** |
+| `/patient/medicines/[id]/pharmacies` | `PatientMedicinePharmaciesPage` | Patient | List of pharmacies with this medicine: price, stock, distance, hours, contact, map · **Implemented** |
+| `/patient/pharmacies/[id]` | `PatientPharmacyDetailsPage` | Patient | Pharmacy profile, medicines list, prices, hours, map · **Implemented** |
+| `/patient/saved-medicines` | `PatientSavedMedicinesPage` | Patient | Categorized saved medicines with notes, price alerts, remove action · **Implemented** |
+| `/patient/search-history` | `PatientSearchHistoryPage` | Patient | Paginated, filterable history with "search again" action · **Implemented** |
+| `/patient/notifications` | `PatientNotificationsPage` | Patient | Categorized notifications, actions, mark all read · **Implemented** |
+| `/patient/profile` | `PatientProfilePage` | Patient | View/edit profile, avatar, contact info · **Implemented** |
+| `/patient/profile/edit` | `PatientEditProfilePage` | Patient | Edit form with validation · **Planned / Naming mismatch** |
+| `/patient/addresses` | `PatientAddressesPage` | Patient | Address list (CRUD) · **Implemented** |
+| `/patient/addresses/new` | `PatientAddressFormPage` | Patient | Add new address · **Implemented** |
+| `/patient/addresses/[id]/edit` | `PatientAddressFormPage` | Patient | Edit address · **Implemented** |
+| `/patient/settings` | `PatientSettingsPage` | Patient | Language, notifications, privacy, demo reset, logout · **Implemented** |
+| `/patient/help` | `PatientHelpPage` | Patient | FAQ, contact form, chat placeholder, documentation links · **Implemented** |
 
 ### 4. Pharmacist Portal (`/pharmacist/*`)
 
@@ -81,30 +83,30 @@
 
 | Route | Component | Auth | Description |
 |-------|-----------|------|-------------|
-| `/pharmacist` | `redirect → /pharmacist/dashboard` | Pharmacist | Entry point |
-| `/pharmacist/dashboard` | `PharmacistDashboardPage` | Pharmacist | Metrics, charts, recent orders, searches, recommended offers, awaiting orders, notifications |
-| `/pharmacist/inventory` | `PharmacistInventoryPage` | Pharmacist | **NEW** CRUD: table with search, filters, inline edit, add medicine modal, batch tracking, expiry alerts, min stock alerts |
-| `/pharmacist/inventory/[id]` | `PharmacistInventoryDetailPage` | Pharmacist | **NEW** Medicine detail: stock levels, batches, movements, price history |
-| `/pharmacist/medicines` | `PharmacistMedicineSearchPage` | Pharmacist | Marketplace search (existing, enhanced with "add to inventory") |
-| `/pharmacist/compare` | `PharmacistComparePage` | Pharmacist | Multi-warehouse comparison (existing) |
-| `/pharmacist/purchase-cart` | `PharmacistPurchaseCartPage` | Pharmacist | Cart for warehouse orders (existing) |
-| `/pharmacist/purchase-review` | `PharmacistPurchaseReviewPage` | Pharmacist | Order review before submit (existing) |
-| `/pharmacist/orders` | `PharmacistPurchaseOrdersPage` | Pharmacist | Purchase order list with filters (existing) |
-| `/pharmacist/orders/[id]` | `PharmacistPurchaseOrderDetailPage` | Pharmacist | Order detail + status actions (existing) |
-| `/pharmacist/warehouses` | `PharmacistWarehousesPage` | Pharmacist | Warehouse list (existing) |
-| `/pharmacist/warehouses/[id]` | `PharmacistWarehouseDetailPage` | Pharmacist | Warehouse offers (existing) |
-| `/pharmacist/suppliers` | `PharmacistSuppliersPage` | Pharmacist | **NEW** Supplier CRM: relationship, history, spend, favorites |
-| `/pharmacist/offers` | `PharmacistOffersPage` | Pharmacist | **NEW** Warehouse offers browser: active/expired, filter by medicine/discount/date |
-| `/pharmacist/shipments` | `PharmacistShipmentsPage` | Pharmacist | **NEW** Incoming shipments: tracking, receive action, exceptions |
-| `/pharmacist/returns` | `PharmacistReturnsPage` | Pharmacist | **NEW** Create/manage returns: select order, items, reason, track status |
-| `/pharmacist/reports` | `PharmacistReportsPage` | Pharmacist | **NEW** Inventory value, low stock, expiry, purchase trends, supplier performance, charts, CSV export |
-| `/pharmacist/branches` | `PharmacistBranchesPage` | Pharmacist | **NEW** Multi-branch demo: list, switch context |
-| `/pharmacist/employees` | `PharmacistEmployeesPage` | Pharmacist | **NEW** Staff list (demo): roles, permissions |
-| `/pharmacist/notifications` | `PharmacistNotificationsPage` | Pharmacist | Notifications (existing) |
-| `/pharmacist/profile` | `PharmacistProfilePage` | Pharmacist | Pharmacy profile editor (existing) |
-| `/pharmacist/patient-orders` | `PharmacistPatientOrdersPage` | Pharmacist | Patient order management (existing) |
-| `/pharmacist/patient-orders/[id]` | `PharmacistPatientOrderDetailPage` | Pharmacist | Patient order detail (existing) |
-| `/pharmacist/order-success` | `PharmacistOrderSuccessPage` | Pharmacist | Success screen after PO creation (existing) |
+| `/pharmacist` | `redirect → /pharmacist/dashboard` | Pharmacist | Entry point · **Implemented** |
+| `/pharmacist/dashboard` | `PharmacistDashboardPage` | Pharmacist | Metrics, charts, recent orders, searches, recommended offers, awaiting orders, notifications · **Implemented** |
+| `/pharmacist/inventory` | `PharmacistInventoryPage` | Pharmacist | **NEW** CRUD: table with search, filters, inline edit, add medicine modal, batch tracking, expiry alerts, min stock alerts · **Planned / Naming mismatch** |
+| `/pharmacist/inventory/[id]` | `PharmacistInventoryDetailPage` | Pharmacist | **NEW** Medicine detail: stock levels, batches, movements, price history · **Planned / Naming mismatch** |
+| `/pharmacist/medicines` | `PharmacistMedicineSearchPage` | Pharmacist | Marketplace search (existing, enhanced with "add to inventory") · **Implemented** |
+| `/pharmacist/compare` | `PharmacistComparePage` | Pharmacist | Multi-warehouse comparison (existing) · **Implemented** |
+| `/pharmacist/purchase-cart` | `PharmacistPurchaseCartPage` | Pharmacist | Cart for warehouse orders (existing) · **Implemented** |
+| `/pharmacist/purchase-review` | `PharmacistPurchaseReviewPage` | Pharmacist | Order review before submit (existing) · **Planned / Naming mismatch** |
+| `/pharmacist/orders` | `PharmacistPurchaseOrdersPage` | Pharmacist | Purchase order list with filters (existing) · **Implemented** |
+| `/pharmacist/orders/[id]` | `PharmacistPurchaseOrderDetailPage` | Pharmacist | Order detail + status actions (existing) · **Implemented** |
+| `/pharmacist/warehouses` | `PharmacistWarehousesPage` | Pharmacist | Warehouse list (existing) · **Implemented** |
+| `/pharmacist/warehouses/[id]` | `PharmacistWarehouseDetailPage` | Pharmacist | Warehouse offers (existing) · **Implemented** |
+| `/pharmacist/suppliers` | `PharmacistSuppliersPage` | Pharmacist | **NEW** Supplier CRM: relationship, history, spend, favorites · **Planned / Naming mismatch** |
+| `/pharmacist/offers` | `PharmacistOffersPage` | Pharmacist | **NEW** Warehouse offers browser: active/expired, filter by medicine/discount/date · **Planned / Naming mismatch** |
+| `/pharmacist/shipments` | `PharmacistShipmentsPage` | Pharmacist | **NEW** Incoming shipments: tracking, receive action, exceptions · **Planned / Naming mismatch** |
+| `/pharmacist/returns` | `PharmacistReturnsPage` | Pharmacist | **NEW** Create/manage returns: select order, items, reason, track status · **Planned / Naming mismatch** |
+| `/pharmacist/reports` | `PharmacistReportsPage` | Pharmacist | **NEW** Inventory value, low stock, expiry, purchase trends, supplier performance, charts, CSV export · **Planned / Naming mismatch** |
+| `/pharmacist/branches` | `PharmacistBranchesPage` | Pharmacist | **NEW** Multi-branch demo: list, switch context · **Planned / Naming mismatch** |
+| `/pharmacist/employees` | `PharmacistEmployeesPage` | Pharmacist | **NEW** Staff list (demo): roles, permissions · **Planned / Naming mismatch** |
+| `/pharmacist/notifications` | `PharmacistNotificationsPage` | Pharmacist | Notifications (existing) · **Implemented** |
+| `/pharmacist/profile` | `PharmacistProfilePage` | Pharmacist | Pharmacy profile editor (existing) · **Implemented** |
+| `/pharmacist/patient-orders` | `PharmacistPatientOrdersPage` | Pharmacist | Patient order management (existing) · **Implemented** |
+| `/pharmacist/patient-orders/[id]` | `PharmacistPatientOrderDetailPage` | Pharmacist | Patient order detail (existing) · **Implemented** |
+| `/pharmacist/order-success` | `PharmacistOrderSuccessPage` | Pharmacist | Success screen after PO creation (existing) · **Planned / Naming mismatch** |
 
 ### 5. Warehouse Portal (`/warehouse/*`) — **NEW**
 
@@ -112,60 +114,60 @@
 
 | Route | Component | Auth | Description |
 |-------|-----------|------|-------------|
-| `/warehouse` | `redirect → /warehouse/dashboard` | Warehouse | Entry point |
-| `/warehouse/dashboard` | `WarehouseDashboardPage` | Warehouse | KPIs, charts, recent activity, alerts, quick actions |
-| `/warehouse/medicines` | `WarehouseCatalogPage` | Warehouse | Master medicine catalog: CRUD, search, filters, categories |
-| `/warehouse/medicines/new` | `WarehouseMedicineFormPage` | Warehouse | Add new medicine to catalog |
-| `/warehouse/medicines/[id]` | `WarehouseMedicineDetailPage` | Warehouse | Medicine detail: specs, pricing, stock, offers |
-| `/warehouse/medicines/[id]/edit` | `WarehouseMedicineFormPage` | Warehouse | Edit medicine |
-| `/warehouse/categories` | `WarehouseCategoriesPage` | Warehouse | Category management |
-| `/warehouse/inventory` | `WarehouseInventoryPage` | Warehouse | Stock levels: available, reserved, incoming, batches, movements |
-| `/warehouse/inventory/batches` | `WarehouseBatchesPage` | Warehouse | Batch tracking: mfg date, exp date, qty, location |
-| `/warehouse/inventory/movements` | `WarehouseMovementsPage` | Warehouse | Audit log: in/out/adjustment/transfer with filters |
-| `/warehouse/inventory/alerts` | `WarehouseInventoryAlertsPage` | Warehouse | Low stock, expiring, dead stock alerts |
-| `/warehouse/pricing` | `WarehousePricingPage` | Warehouse | Price list: cost, sell price, margin, history, bulk tiers |
-| `/warehouse/pricing/[id]` | `WarehousePriceDetailPage` | Warehouse | Price history, margin analysis |
-| `/warehouse/offers` | `WarehouseOffersPage` | Warehouse | Active offers: CRUD, schedule, archive |
-| `/warehouse/offers/new` | `WarehouseOfferFormPage` | Warehouse | Create offer: products, discount, dates, limits |
-| `/warehouse/offers/[id]/edit` | `WarehouseOfferFormPage` | Warehouse | Edit offer |
-| `/warehouse/offers/scheduled` | `WarehouseScheduledOffersPage` | Warehouse | Future-dated offers |
-| `/warehouse/offers/expired` | `WarehouseExpiredOffersPage` | Warehouse | Archived offers |
-| `/warehouse/orders` | `WarehouseOrdersPage` | Warehouse | Master order list: filterable by status, pharmacy, date |
-| `/warehouse/orders/incoming` | `WarehouseIncomingOrdersPage` | Warehouse | Pending review |
-| `/warehouse/orders/accepted` | `WarehouseAcceptedOrdersPage` | Warehouse | Being prepared |
-| `/warehouse/orders/ready` | `WarehouseReadyToShipPage` | Warehouse | Packed, awaiting courier |
-| `/warehouse/orders/shipped` | `WarehouseShippedOrdersPage` | Warehouse | In transit |
-| `/warehouse/orders/delivered` | `WarehouseDeliveredOrdersPage` | Warehouse | Completed |
-| `/warehouse/orders/rejected` | `WarehouseRejectedOrdersPage` | Warehouse | With reasons |
-| `/warehouse/orders/[id]` | `WarehouseOrderDetailPage` | Warehouse | Order detail: items, pricing, actions (accept/reject/prepare/ship) |
-| `/warehouse/shipments` | `WarehouseShipmentsPage` | Warehouse | Master shipment list |
-| `/warehouse/shipments/new` | `WarehouseCreateShipmentPage` | Warehouse | Create from accepted order |
-| `/warehouse/shipments/in-transit` | `WarehouseInTransitShipmentsPage` | Warehouse | Tracking |
-| `/warehouse/shipments/delivered` | `WarehouseDeliveredShipmentsPage` | Warehouse | Confirmed |
-| `/warehouse/shipments/exceptions` | `WarehouseShipmentExceptionsPage` | Warehouse | Delayed, lost, damaged |
-| `/warehouse/shipments/[id]` | `WarehouseShipmentDetailPage` | Warehouse | Shipment detail: items, tracking, status actions |
-| `/warehouse/returns` | `WarehouseReturnsPage` | Warehouse | Master returns list |
-| `/warehouse/returns/pending` | `WarehousePendingReturnsPage` | Warehouse | Under review |
-| `/warehouse/returns/approved` | `WarehouseApprovedReturnsPage` | Warehouse | Awaiting receipt |
-| `/warehouse/returns/received` | `WarehouseReceivedReturnsPage` | Warehouse | Inspected |
-| `/warehouse/returns/restocked` | `WarehouseRestockedReturnsPage` | Warehouse | Back in inventory |
-| `/warehouse/returns/rejected` | `WarehouseRejectedReturnsPage` | Warehouse | With reasons |
-| `/warehouse/returns/[id]` | `WarehouseReturnDetailPage` | Warehouse | Return detail: review, approve/reject, receive, inspect |
-| `/warehouse/customers` | `WarehouseCustomersPage` | Warehouse | Pharmacy CRM: list, search, segments, communications |
-| `/warehouse/customers/[id]` | `WarehouseCustomerDetailPage` | Warehouse | Pharmacy detail: orders, spend, credit, contact |
-| `/warehouse/reports` | `WarehouseReportsPage` | Warehouse | Report dashboard: sales, inventory, profitability, expiry, returns |
-| `/warehouse/reports/sales` | `WarehouseSalesReportPage` | Warehouse | Revenue, orders, AOV, trends |
-| `/warehouse/reports/inventory` | `WarehouseInventoryReportPage` | Warehouse | Turnover, aging, valuation |
-| `/warehouse/reports/profitability` | `WarehouseProfitabilityReportPage` | Warehouse | By medicine, pharmacy, category |
-| `/warehouse/reports/expiry` | `WarehouseExpiryReportPage` | Warehouse | Upcoming expiries |
-| `/warehouse/reports/returns` | `WarehouseReturnsReportPage` | Warehouse | Rate, reasons, cost |
-| `/warehouse/reports/custom` | `WarehouseCustomReportPage` | Warehouse | Builder: date range, filters, export |
-| `/warehouse/settings` | `WarehouseSettingsPage` | Warehouse | Profile, branches, users, notifications, integration |
-| `/warehouse/settings/profile` | `WarehouseProfileSettingsPage` | Warehouse | Name, logo, address, contact, license |
-| `/warehouse/settings/branches` | `WarehouseBranchesSettingsPage` | Warehouse | Multi-location management |
-| `/warehouse/settings/users` | `WarehouseUsersSettingsPage` | Warehouse | Staff accounts (demo) |
-| `/warehouse/settings/notifications` | `WarehouseNotificationSettingsPage` | Warehouse | Email/SMS preferences |
-| `/warehouse/settings/integration` | `WarehouseIntegrationSettingsPage` | Warehouse | API keys (placeholder) |
+| `/warehouse` | `redirect → /warehouse/dashboard` | Warehouse | Entry point · **Implemented** |
+| `/warehouse/dashboard` | `WarehouseDashboardPage` | Warehouse | KPIs, charts, recent activity, alerts, quick actions · **Implemented** |
+| `/warehouse/medicines` | `WarehouseCatalogPage` | Warehouse | Master medicine catalog: CRUD, search, filters, categories · **Implemented** |
+| `/warehouse/medicines/new` | `WarehouseMedicineFormPage` | Warehouse | Add new medicine to catalog · **Implemented** |
+| `/warehouse/medicines/[id]` | `WarehouseMedicineDetailPage` | Warehouse | Medicine detail: specs, pricing, stock, offers · **Implemented** |
+| `/warehouse/medicines/[id]/edit` | `WarehouseMedicineFormPage` | Warehouse | Edit medicine · **Implemented** |
+| `/warehouse/categories` | `WarehouseCategoriesPage` | Warehouse | Category management · **Planned / Naming mismatch** |
+| `/warehouse/inventory` | `WarehouseInventoryPage` | Warehouse | Stock levels: available, reserved, incoming, batches, movements · **Implemented** |
+| `/warehouse/inventory/batches` | `WarehouseBatchesPage` | Warehouse | Batch tracking: mfg date, exp date, qty, location · **Planned / Naming mismatch** |
+| `/warehouse/inventory/movements` | `WarehouseMovementsPage` | Warehouse | Audit log: in/out/adjustment/transfer with filters · **Planned / Naming mismatch** |
+| `/warehouse/inventory/alerts` | `WarehouseInventoryAlertsPage` | Warehouse | Low stock, expiring, dead stock alerts · **Planned / Naming mismatch** |
+| `/warehouse/pricing` | `WarehousePricingPage` | Warehouse | Price list: cost, sell price, margin, history, bulk tiers · **Planned / Naming mismatch** |
+| `/warehouse/pricing/[id]` | `WarehousePriceDetailPage` | Warehouse | Price history, margin analysis · **Planned / Naming mismatch** |
+| `/warehouse/offers` | `WarehouseOffersPage` | Warehouse | Active offers: CRUD, schedule, archive · **Implemented** |
+| `/warehouse/offers/new` | `WarehouseOfferFormPage` | Warehouse | Create offer: products, discount, dates, limits · **Implemented** |
+| `/warehouse/offers/[id]/edit` | `WarehouseOfferFormPage` | Warehouse | Edit offer · **Implemented** |
+| `/warehouse/offers/scheduled` | `WarehouseScheduledOffersPage` | Warehouse | Future-dated offers · **Planned / Naming mismatch** |
+| `/warehouse/offers/expired` | `WarehouseExpiredOffersPage` | Warehouse | Archived offers · **Planned / Naming mismatch** |
+| `/warehouse/orders` | `WarehouseOrdersPage` | Warehouse | Master order list: filterable by status, pharmacy, date · **Implemented** |
+| `/warehouse/orders/incoming` | `WarehouseIncomingOrdersPage` | Warehouse | Pending review · **Planned / Naming mismatch** |
+| `/warehouse/orders/accepted` | `WarehouseAcceptedOrdersPage` | Warehouse | Being prepared · **Planned / Naming mismatch** |
+| `/warehouse/orders/ready` | `WarehouseReadyToShipPage` | Warehouse | Packed, awaiting courier · **Planned / Naming mismatch** |
+| `/warehouse/orders/shipped` | `WarehouseShippedOrdersPage` | Warehouse | In transit · **Planned / Naming mismatch** |
+| `/warehouse/orders/delivered` | `WarehouseDeliveredOrdersPage` | Warehouse | Completed · **Planned / Naming mismatch** |
+| `/warehouse/orders/rejected` | `WarehouseRejectedOrdersPage` | Warehouse | With reasons · **Planned / Naming mismatch** |
+| `/warehouse/orders/[id]` | `WarehouseOrderDetailPage` | Warehouse | Order detail: items, pricing, actions (accept/reject/prepare/ship) · **Implemented** |
+| `/warehouse/shipments` | `WarehouseShipmentsPage` | Warehouse | Master shipment list · **Planned / Naming mismatch** |
+| `/warehouse/shipments/new` | `WarehouseCreateShipmentPage` | Warehouse | Create from accepted order · **Planned / Naming mismatch** |
+| `/warehouse/shipments/in-transit` | `WarehouseInTransitShipmentsPage` | Warehouse | Tracking · **Planned / Naming mismatch** |
+| `/warehouse/shipments/delivered` | `WarehouseDeliveredShipmentsPage` | Warehouse | Confirmed · **Planned / Naming mismatch** |
+| `/warehouse/shipments/exceptions` | `WarehouseShipmentExceptionsPage` | Warehouse | Delayed, lost, damaged · **Planned / Naming mismatch** |
+| `/warehouse/shipments/[id]` | `WarehouseShipmentDetailPage` | Warehouse | Shipment detail: items, tracking, status actions · **Planned / Naming mismatch** |
+| `/warehouse/returns` | `WarehouseReturnsPage` | Warehouse | Master returns list · **Planned / Naming mismatch** |
+| `/warehouse/returns/pending` | `WarehousePendingReturnsPage` | Warehouse | Under review · **Planned / Naming mismatch** |
+| `/warehouse/returns/approved` | `WarehouseApprovedReturnsPage` | Warehouse | Awaiting receipt · **Planned / Naming mismatch** |
+| `/warehouse/returns/received` | `WarehouseReceivedReturnsPage` | Warehouse | Inspected · **Planned / Naming mismatch** |
+| `/warehouse/returns/restocked` | `WarehouseRestockedReturnsPage` | Warehouse | Back in inventory · **Planned / Naming mismatch** |
+| `/warehouse/returns/rejected` | `WarehouseRejectedReturnsPage` | Warehouse | With reasons · **Planned / Naming mismatch** |
+| `/warehouse/returns/[id]` | `WarehouseReturnDetailPage` | Warehouse | Return detail: review, approve/reject, receive, inspect · **Planned / Naming mismatch** |
+| `/warehouse/customers` | `WarehouseCustomersPage` | Warehouse | Pharmacy CRM: list, search, segments, communications · **Planned / Naming mismatch** |
+| `/warehouse/customers/[id]` | `WarehouseCustomerDetailPage` | Warehouse | Pharmacy detail: orders, spend, credit, contact · **Planned / Naming mismatch** |
+| `/warehouse/reports` | `WarehouseReportsPage` | Warehouse | Report dashboard: sales, inventory, profitability, expiry, returns · **Planned / Naming mismatch** |
+| `/warehouse/reports/sales` | `WarehouseSalesReportPage` | Warehouse | Revenue, orders, AOV, trends · **Planned / Naming mismatch** |
+| `/warehouse/reports/inventory` | `WarehouseInventoryReportPage` | Warehouse | Turnover, aging, valuation · **Planned / Naming mismatch** |
+| `/warehouse/reports/profitability` | `WarehouseProfitabilityReportPage` | Warehouse | By medicine, pharmacy, category · **Planned / Naming mismatch** |
+| `/warehouse/reports/expiry` | `WarehouseExpiryReportPage` | Warehouse | Upcoming expiries · **Planned / Naming mismatch** |
+| `/warehouse/reports/returns` | `WarehouseReturnsReportPage` | Warehouse | Rate, reasons, cost · **Planned / Naming mismatch** |
+| `/warehouse/reports/custom` | `WarehouseCustomReportPage` | Warehouse | Builder: date range, filters, export · **Planned / Naming mismatch** |
+| `/warehouse/settings` | `WarehouseSettingsPage` | Warehouse | Profile, branches, users, notifications, integration · **Implemented** |
+| `/warehouse/settings/profile` | `WarehouseProfileSettingsPage` | Warehouse | Name, logo, address, contact, license · **Planned / Naming mismatch** |
+| `/warehouse/settings/branches` | `WarehouseBranchesSettingsPage` | Warehouse | Multi-location management · **Planned / Naming mismatch** |
+| `/warehouse/settings/users` | `WarehouseUsersSettingsPage` | Warehouse | Staff accounts (demo) · **Planned / Naming mismatch** |
+| `/warehouse/settings/notifications` | `WarehouseNotificationSettingsPage` | Warehouse | Email/SMS preferences · **Planned / Naming mismatch** |
+| `/warehouse/settings/integration` | `WarehouseIntegrationSettingsPage` | Warehouse | API keys (placeholder) · **Planned / Naming mismatch** |
 
 ### 6. Super Admin Portal (`/admin/*`) — **NEW**
 
@@ -173,57 +175,105 @@
 
 | Route | Component | Auth | Description |
 |-------|-----------|------|-------------|
-| `/admin` | `redirect → /admin/dashboard` | Admin | Entry point |
-| `/admin/dashboard` | `AdminDashboardPage` | Admin | Platform KPIs: users, pharmacies, warehouses, orders, revenue, growth charts |
-| `/admin/users` | `AdminUsersPage` | Admin | All users table: search, filter by role/status, actions |
-| `/admin/users/[id]` | `AdminUserDetailPage` | Admin | User detail: profile, activity, orders, impersonate |
-| `/admin/users/new` | `AdminUserFormPage` | Admin | Invite new user (admin only) |
-| `/admin/pharmacies` | `AdminPharmaciesPage` | Admin | All pharmacies: search, filter, status, actions |
-| `/admin/pharmacies/pending` | `AdminPendingPharmaciesPage` | Admin | Approval queue with documents |
-| `/admin/pharmacies/active` | `AdminActivePharmaciesPage` | Admin | Manage active: suspend, reactivate |
-| `/admin/pharmacies/suspended` | `AdminSuspendedPharmaciesPage` | Admin | Reactivate suspended |
-| `/admin/pharmacies/[id]` | `AdminPharmacyDetailPage` | Admin | Pharmacy detail: license, owner, orders, inventory, activity |
-| `/admin/warehouses` | `AdminWarehousesPage` | Admin | All warehouses: search, filter, status |
-| `/admin/warehouses/pending` | `AdminPendingWarehousesPage` | Admin | Approval queue |
-| `/admin/warehouses/active` | `AdminActiveWarehousesPage` | Admin | Manage active |
-| `/admin/warehouses/suspended` | `AdminSuspendedWarehousesPage` | Admin | Reactivate |
-| `/admin/warehouses/[id]` | `AdminWarehouseDetailPage` | Admin | Warehouse detail: license, owner, pharmacies, orders, activity |
-| `/admin/approvals` | `AdminApprovalsPage` | Admin | Unified approval queue: pharmacies + warehouses |
-| `/admin/approvals/history` | `AdminApprovalHistoryPage` | Admin | Approved/rejected log |
-| `/admin/medicines` | `AdminMedicinesPage` | Admin | Global catalog: CRUD, search, filters, duplicates |
-| `/admin/medicines/new` | `AdminMedicineFormPage` | Admin | Add medicine |
-| `/admin/medicines/[id]/edit` | `AdminMedicineFormPage` | Admin | Edit medicine |
-| `/admin/medicines/categories` | `AdminCategoriesPage` | Admin | Category hierarchy |
-| `/admin/medicines/ingredients` | `AdminIngredientsPage` | Admin | Active ingredients master |
-| `/admin/medicines/manufacturers` | `AdminManufacturersPage` | Admin | Manufacturers master |
-| `/admin/medicines/forms` | `AdminDosageFormsPage` | Admin | Dosage forms master |
-| `/admin/medicines/strengths` | `AdminStrengthsPage` | Admin | Strengths master |
-| `/admin/medicines/duplicates` | `AdminDuplicatesPage` | Admin | Detection + merge tool |
-| `/admin/orders` | `AdminPlatformOrdersPage` | Admin | Cross-portal orders: filter by pharmacy, warehouse, status, date |
-| `/admin/orders/[id]` | `AdminOrderDetailPage` | Admin | Order detail with full context |
-| `/admin/offers` | `AdminPlatformOffersPage` | Admin | All warehouse offers: active, expired, violations |
-| `/admin/offers/active` | `AdminActiveOffersPage` | Admin | Currently running |
-| `/admin/offers/expired` | `AdminExpiredOffersPage` | Admin | History |
-| `/admin/offers/violations` | `AdminViolationOffersPage` | Admin | Flagged offers |
-| `/admin/analytics` | `AdminAnalyticsPage` | Admin | Analytics dashboard |
-| `/admin/analytics/users` | `AdminUserAnalyticsPage` | Admin | Growth, retention, roles |
-| `/admin/analytics/pharmacies` | `AdminPharmacyAnalyticsPage` | Admin | Onboarding, activity, churn |
-| `/admin/analytics/warehouses` | `AdminWarehouseAnalyticsPage` | Admin | Coverage, performance |
-| `/admin/analytics/orders` | `AdminOrderAnalyticsPage` | Admin | Volume, value, completion |
-| `/admin/analytics/medicines` | `AdminMedicineAnalyticsPage` | Admin | Top searched, sold, gaps |
-| `/admin/analytics/revenue` | `AdminRevenueAnalyticsPage` | Admin | Platform fees (mock) |
-| `/admin/analytics/custom` | `AdminCustomAnalyticsPage` | Admin | Builder |
-| `/admin/activity-logs` | `AdminActivityLogsPage` | Admin | Paginated audit trail: user, action, entity, old/new, timestamp |
-| `/admin/activity-logs/[id]` | `AdminActivityLogDetailPage` | Admin | Log detail |
-| `/admin/settings` | `AdminSettingsPage` | Admin | Platform configuration |
-| `/admin/settings/platform` | `AdminPlatformSettingsPage` | Admin | Name, logo, contact, terms |
-| `/admin/settings/roles` | `AdminRolesSettingsPage` | Admin | Permission matrix (view) |
-| `/admin/settings/notifications` | `AdminNotificationSettingsPage` | Admin | Templates, channels |
-| `/admin/settings/ui` | `AdminUISettingsPage` | Admin | Theme, language defaults |
-| `/admin/settings/features` | `AdminFeatureFlagsPage` | Admin | Module toggles |
-| `/admin/settings/demo` | `AdminDemoSettingsPage` | Admin | Reset all, seed options |
+| `/admin` | `redirect → /admin/dashboard` | Admin | Entry point · **Implemented** |
+| `/admin/dashboard` | `AdminDashboardPage` | Admin | Platform KPIs: users, pharmacies, warehouses, orders, revenue, growth charts · **Implemented** |
+| `/admin/users` | `AdminUsersPage` | Admin | All users table: search, filter by role/status, actions · **Implemented** |
+| `/admin/users/[id]` | `AdminUserDetailPage` | Admin | User detail: profile, activity, orders, impersonate · **Implemented** |
+| `/admin/users/new` | `AdminUserFormPage` | Admin | Invite new user (admin only) · **Planned / Naming mismatch** |
+| `/admin/pharmacies` | `AdminPharmaciesPage` | Admin | All pharmacies: search, filter, status, actions · **Implemented** |
+| `/admin/pharmacies/pending` | `AdminPendingPharmaciesPage` | Admin | Approval queue with documents · **Planned / Naming mismatch** |
+| `/admin/pharmacies/active` | `AdminActivePharmaciesPage` | Admin | Manage active: suspend, reactivate · **Planned / Naming mismatch** |
+| `/admin/pharmacies/suspended` | `AdminSuspendedPharmaciesPage` | Admin | Reactivate suspended · **Planned / Naming mismatch** |
+| `/admin/pharmacies/[id]` | `AdminPharmacyDetailPage` | Admin | Pharmacy detail: license, owner, orders, inventory, activity · **Implemented** |
+| `/admin/warehouses` | `AdminWarehousesPage` | Admin | All warehouses: search, filter, status · **Implemented** |
+| `/admin/warehouses/pending` | `AdminPendingWarehousesPage` | Admin | Approval queue · **Planned / Naming mismatch** |
+| `/admin/warehouses/active` | `AdminActiveWarehousesPage` | Admin | Manage active · **Planned / Naming mismatch** |
+| `/admin/warehouses/suspended` | `AdminSuspendedWarehousesPage` | Admin | Reactivate · **Planned / Naming mismatch** |
+| `/admin/warehouses/[id]` | `AdminWarehouseDetailPage` | Admin | Warehouse detail: license, owner, pharmacies, orders, activity · **Implemented** |
+| `/admin/approvals` | `AdminApprovalsPage` | Admin | Unified approval queue: pharmacies + warehouses · **Planned / Naming mismatch** |
+| `/admin/approvals/history` | `AdminApprovalHistoryPage` | Admin | Approved/rejected log · **Planned / Naming mismatch** |
+| `/admin/medicines` | `AdminMedicinesPage` | Admin | Global catalog: CRUD, search, filters, duplicates · **Implemented** |
+| `/admin/medicines/new` | `AdminMedicineFormPage` | Admin | Add medicine · **Planned / Naming mismatch** |
+| `/admin/medicines/[id]/edit` | `AdminMedicineFormPage` | Admin | Edit medicine · **Planned / Naming mismatch** |
+| `/admin/medicines/categories` | `AdminCategoriesPage` | Admin | Category hierarchy · **Planned / Naming mismatch** |
+| `/admin/medicines/ingredients` | `AdminIngredientsPage` | Admin | Active ingredients master · **Planned / Naming mismatch** |
+| `/admin/medicines/manufacturers` | `AdminManufacturersPage` | Admin | Manufacturers master · **Planned / Naming mismatch** |
+| `/admin/medicines/forms` | `AdminDosageFormsPage` | Admin | Dosage forms master · **Planned / Naming mismatch** |
+| `/admin/medicines/strengths` | `AdminStrengthsPage` | Admin | Strengths master · **Planned / Naming mismatch** |
+| `/admin/medicines/duplicates` | `AdminDuplicatesPage` | Admin | Detection + merge tool · **Planned / Naming mismatch** |
+| `/admin/orders` | `AdminPlatformOrdersPage` | Admin | Cross-portal orders: filter by pharmacy, warehouse, status, date · **Implemented** |
+| `/admin/orders/[id]` | `AdminOrderDetailPage` | Admin | Order detail with full context · **Planned / Naming mismatch** |
+| `/admin/offers` | `AdminPlatformOffersPage` | Admin | All warehouse offers: active, expired, violations · **Planned / Naming mismatch** |
+| `/admin/offers/active` | `AdminActiveOffersPage` | Admin | Currently running · **Planned / Naming mismatch** |
+| `/admin/offers/expired` | `AdminExpiredOffersPage` | Admin | History · **Planned / Naming mismatch** |
+| `/admin/offers/violations` | `AdminViolationOffersPage` | Admin | Flagged offers · **Planned / Naming mismatch** |
+| `/admin/analytics` | `AdminAnalyticsPage` | Admin | Analytics dashboard · **Planned / Naming mismatch** |
+| `/admin/analytics/users` | `AdminUserAnalyticsPage` | Admin | Growth, retention, roles · **Planned / Naming mismatch** |
+| `/admin/analytics/pharmacies` | `AdminPharmacyAnalyticsPage` | Admin | Onboarding, activity, churn · **Planned / Naming mismatch** |
+| `/admin/analytics/warehouses` | `AdminWarehouseAnalyticsPage` | Admin | Coverage, performance · **Planned / Naming mismatch** |
+| `/admin/analytics/orders` | `AdminOrderAnalyticsPage` | Admin | Volume, value, completion · **Planned / Naming mismatch** |
+| `/admin/analytics/medicines` | `AdminMedicineAnalyticsPage` | Admin | Top searched, sold, gaps · **Planned / Naming mismatch** |
+| `/admin/analytics/revenue` | `AdminRevenueAnalyticsPage` | Admin | Platform fees (mock) · **Planned / Naming mismatch** |
+| `/admin/analytics/custom` | `AdminCustomAnalyticsPage` | Admin | Builder · **Planned / Naming mismatch** |
+| `/admin/activity-logs` | `AdminActivityLogsPage` | Admin | Paginated audit trail: user, action, entity, old/new, timestamp · **Planned / Naming mismatch** |
+| `/admin/activity-logs/[id]` | `AdminActivityLogDetailPage` | Admin | Log detail · **Planned / Naming mismatch** |
+| `/admin/settings` | `AdminSettingsPage` | Admin | Platform configuration · **Implemented** |
+| `/admin/settings/platform` | `AdminPlatformSettingsPage` | Admin | Name, logo, contact, terms · **Planned / Naming mismatch** |
+| `/admin/settings/roles` | `AdminRolesSettingsPage` | Admin | Permission matrix (view) · **Planned / Naming mismatch** |
+| `/admin/settings/notifications` | `AdminNotificationSettingsPage` | Admin | Templates, channels · **Planned / Naming mismatch** |
+| `/admin/settings/ui` | `AdminUISettingsPage` | Admin | Theme, language defaults · **Planned / Naming mismatch** |
+| `/admin/settings/features` | `AdminFeatureFlagsPage` | Admin | Module toggles · **Planned / Naming mismatch** |
+| `/admin/settings/demo` | `AdminDemoSettingsPage` | Admin | Reset all, seed options · **Planned / Naming mismatch** |
 
 ---
+
+
+### المسارات الموجودة خارج السجل السابق
+
+- `/account` — Implemented
+- `/addresses` — Implemented
+- `/addresses/edit` — Implemented
+- `/admin/activity` — Implemented
+- `/admin/categories` — Implemented
+- `/admin/forgot-password` — Implemented
+- `/admin/medicines/[id]` — Implemented
+- `/admin/notifications` — Implemented
+- `/auth/google/callback` — Implemented
+- `/auth/google/error` — Implemented
+- `/auth/google/link` — Implemented
+- `/cart` — Implemented
+- `/checkout` — Implemented
+- `/favorites` — Implemented
+- `/forgot-password` — Implemented
+- `/login` — Implemented
+- `/medicine/[id]` — Implemented
+- `/notifications` — Implemented
+- `/orders` — Implemented
+- `/orders/[id]` — Implemented
+- `/patient/cart` — Implemented
+- `/patient/checkout` — Implemented
+- `/patient/orders` — Implemented
+- `/patient/orders/[id]` — Implemented
+- `/patient/pharmacies` — Implemented
+- `/patient/prescriptions` — Implemented
+- `/patient/prescriptions/[id]` — Implemented
+- `/pharmacist/forgot-password` — Implemented
+- `/pharmacist/login` — Implemented
+- `/pharmacist/medicines/[id]` — Implemented
+- `/pharmacist/order-success/[id]` — Implemented
+- `/pharmacist/purchase-cart/review` — Implemented
+- `/pharmacist/register` — Implemented
+- `/prescription/[id]` — Implemented
+- `/reset-password` — Implemented
+- `/role` — Implemented
+- `/search` — Implemented
+- `/signup` — Implemented
+- `/warehouse/forgot-password` — Implemented
+- `/warehouse/login` — Implemented
+- `/warehouse/notifications` — Implemented
+- `/warehouse/profile` — Implemented
+- `/warehouse/register` — Implemented
+- `/welcome` — Implemented
 
 ## Route Groups Structure (Next.js App Router)
 

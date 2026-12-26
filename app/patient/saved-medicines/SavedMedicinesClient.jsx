@@ -195,7 +195,7 @@ function SavedMedicineCard({ saved, onRemove, onToggleAlert }) {
         </div>
 
         <div className="flex items-start gap-3">
-          <MedicineThumb id={medicine.id} />
+          <MedicineThumb id={medicine.id} name={medicine.name} />
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-semibold text-navy truncate">{medicine.nameAr}</h3>
@@ -236,7 +236,7 @@ function SavedMedicineListItem({ saved, onRemove, onToggleAlert }) {
             <Trash2 className="size-4" />
           </Button>
         </div>
-        <MedicineThumb id={medicine.id} />
+        <MedicineThumb id={medicine.id} name={medicine.name} />
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold text-navy truncate">{medicine.nameAr}</h3>

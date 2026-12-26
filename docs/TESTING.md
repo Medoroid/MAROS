@@ -1,3 +1,24 @@
+> **تحديث فحص P0 — 2026-12-25**
+>
+> - **ESLint (`npm run lint`):** ✅ نجح برمز 0.
+> - **اختبارات الوحدة (`npm test`):** ✅ **6 ملفات / 50 اختبارًا ناجحًا** (`Vitest v5.1.2`).
+> - **بناء الإنتاج (`npm run build`):** ✅ نجح برمز 0، وولّد Next 90 صفحة ثابتة أثناء البناء من أصل 104 ملفات صفحة في `app`.
+> - **خادم الإنتاج:** ✅ `npx next start -p 3212` استجاب على `/patient/orders/1` بـ `HTTP 200` دون خطأ `preview-props.json`، وخادم الإنتاج على `127.0.0.1:3210` متصلاً بالباك إند (`127.0.0.1:5050`).
+> - **التحقق الحي في المتصفح (Chromium):**
+>   - `auth-protection.spec.js`: ✅ **4/4 ناجح**.
+>   - `patient-portal.spec.js`: ✅ **3/3 ناجح** (حماية المسارات، رحلة الشراء الكاملة حتى الإلغاء والتأكد من SQLite، ورفض الصيدلي للروشتة ثم إعادة الرفع المحمية).
+>   - فحص DOM والتفاعل الحي: `nestedA = 0`، `nestedBtn = 0`، `leakedAsChild = 0`، و`CONSOLE_ISSUES = []` و`PAGE_ERRORS = []` على المسارات الأساسية (`/patient/dashboard`, `/patient/medicines`, `/patient/cart`, `/patient/orders`, `/patient/orders/9`, `/patient/pharmacies`, `/patient/saved-medicines`, `/patient/medicines/7/pharmacies`)، إضافةً إلى عمل `?addToCart=` مرة واحدة وإزالته من الرابط ومنع التكرار عند إعادة التحميل، وعمل قائمة المستخدم بلوحة المفاتيح (`Enter` / `Escape`).
+> - **تشغيل المجموعة الكاملة (`npm run test:e2e` — 80 اختبارًا في 12 ملفًا في وضع `NEXT_PUBLIC_DATA_MODE=http`):**
+>   - النتيجة الإجمالية: **21 نجح · 14 متخطّى (`fixme`) · 45 فشل** (41 دقيقة).
+>   - الناجح بالكامل: `auth-protection.spec.js` (4/4)، `patient-portal.spec.js` (3/3)، `pharmacist-responsive.spec.js` (3/3)، `warehouse-journey.spec.js` (4/4).
+>   - الناجح جزئيًا: `maps-final.spec.js` (3/7 — نجحت اختبارات خرائط بوابة المريض `3/4` وفشلت اختبارات الصفحة الرئيسية `/` بعد تحويلها إلى `/patient/dashboard`)، `responsive.spec.js` (3/4)، `pharmacist-journey.spec.js` (2/14)، `admin-journey.spec.js` (1/7).
+>   - المتخطّى: `patient-orders.spec.js` (14/14 — موسوم `test.fixme` لحين ترحيل بوابة الصيدلي).
+>   - الفاشل بالكامل: `patient-journey.spec.js` (0/16 — يعتمد على واجهة الديمو القديمة `/` و`localStorage` المغلقة حاليًا بتحويل `/` إلى `/patient/dashboard`)، `cross-role.spec.js` (0/1 — ديمو `localStorage`)، `role-responsive.spec.js` (0/3 — يعتمد على بيانات/جلسات الديمو `mock`).
+>
+> الأرقام والنتائج أدناه (66/66) تاريخية لشجرة سابقة قبل تفعيل `NEXT_PUBLIC_DATA_MODE=http` وإعادة توجيه `/`.
+
+---
+
 # خطة وتقرير الاختبار — MAROS Demo
 
 **آخر تنفيذ:** 2026-12-11 · **البيئة:** Windows / Node / Next.js 16.4.6 / Playwright Chromium
@@ -11,6 +32,8 @@
 | E2E | `npm run test:e2e` | ✅ **66/66** اختبارًا ناجحًا |
 | زمن E2E | — | 4.3 دقيقة في التشغيل النهائي |
 | متصفح | Chromium desktop | 1440×900 افتراضيًا + تغييرات عرض داخلية |
+
+آخر تحقق كامل: 21 نجح · 45 فشل · 14 متخطى (41 دقيقة) — 80 اختباراً في 12 ملفاً
 
 > التشغيل النهائي تم على نسخة الإنتاج المبنية بعد آخر تعديلات الكود.
 

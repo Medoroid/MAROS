@@ -417,9 +417,34 @@ class PatientService {
     page?: number;
     limit?: number;
   } = {}): Promise<{ data: MedicineSearchResult[]; meta: { page: number; limit: number; total: number; totalPages: number } }> {
-    const { q, category, form, manufacturer, strength, priceMin, priceMax, sort, page = 1, limit = 20 } = filters;
-    const response = await medicinesService.list(q || "", 1, 500);
-    let results = response.items.map((api) => searchResultFromCatalog(api, []));
+    const { q, category, form, manufacturer, strength, priceMin, priceMax, availability, sort, page = 1, limit = 20 } = filters;
+    const trimmed = q?.trim() || "";
+    let results: MedicineSearchResult[];
+
+    if (trimmed) {
+      // Single N+1-free backend request: matched catalog medicines + pharmacy offers.
+      // The backend requires coordinates; default to central Cairo when the patient
+      // has not shared a location yet.
+      const response = await searchService.searchMedicines({
+        query: trimmed,
+        lat: 30.0444,
+        lng: 31.2357,
+        radiusKm: 500,
+        limit: 100,
+      });
+      const offers = offersFromSearch(response);
+      const byMedicine = new Map<number, FrontendMedicineOffer[]>();
+      for (const offer of offers) {
+        const id = Number(offer.medicineId);
+        const group = byMedicine.get(id) || [];
+        group.push(offer);
+        byMedicine.set(id, group);
+      }
+      results = response.matchedMedicines.map((api) => searchResultFromCatalog(api, byMedicine.get(api.id) || []));
+    } else {
+      const response = await medicinesService.list("", 1, 100);
+      results = response.items.map((api) => searchResultFromCatalog(api, []));
+    }
 
     if (category) {
       const wanted = category.toLowerCase();
@@ -447,8 +472,20 @@ class PatientService {
       results = results.filter((r) => (r.bestPrice || 0) <= priceMax);
     }
 
+    if (availability === "in_stock") {
+      results = results.filter((r) => r.anyAvailable);
+    } else if (availability === "out_of_stock") {
+      results = results.filter((r) => !r.anyAvailable);
+    } else if (availability === "low_stock") {
+      results = results.filter((r) => r.offers.some((o) => o.availability === "low_stock"));
+    }
+
     if (sort === "price") {
       results.sort((a, b) => a.bestPrice - b.bestPrice);
+    } else if (sort === "discount") {
+      results.sort((a, b) => b.bestDiscount - a.bestDiscount);
+    } else if (sort === "quantity") {
+      results.sort((a, b) => b.maxQuantity - a.maxQuantity);
     } else if (sort === "name") {
       results.sort((a, b) => a.medicine.nameAr.localeCompare(b.medicine.nameAr, "ar"));
     }
@@ -469,7 +506,7 @@ class PatientService {
     manufacturers: string[];
     strengths: string[];
   }> {
-    const response = await medicinesService.list("", 1, 500);
+    const response = await medicinesService.list("", 1, 100);
     const mapped = response.items.map(mapMedicine);
     const forms = [...new Set(mapped.map((m) => m.form).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
     const manufacturers = [...new Set(mapped.map((m) => m.manufacturer).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
@@ -968,10 +1005,13 @@ class PatientService {
     discountCode?: string | null;
     deliveryFee?: number;
   }): Promise<PatientOrder> {
-    const firstOffer = data.items[0]?.offer;
+    const items = data.items?.length
+      ? data.items
+      : (await this.getCart().catch((error) => { throw translateApiError(error, "تعذر تحميل السلة"); })).items;
+    const firstOffer = items[0]?.offer;
     const pharmacyId = toNumericId(firstOffer?.pharmacyId);
+    if (items.length === 0) throw new Error("السلة فارغة.");
     if (pharmacyId === null) throw new Error("لا يمكن تحديد الصيدلية. أعد إضافة الأدوية إلى السلة.");
-    if (data.items.length === 0) throw new Error("السلة فارغة.");
 
     const addressId = toNumericId(data.addressId);
     const paymentMethod = data.paymentMethod || "cash";
@@ -979,7 +1019,7 @@ class PatientService {
 
     const createBody: OrderCreateRequest = {
       pharmacyId,
-      items: data.items.map((item) => ({
+      items: items.map((item) => ({
         medicineId: requireNumericId(item.offer?.medicineId || item.offerId.split("-").pop() || "", "الدواء"),
         quantity: item.quantity,
       })),

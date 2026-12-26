@@ -326,7 +326,7 @@ function SavedMedicineCard({ medicine }) {
     <Link href={`/patient/medicines/${medicine.id}`}>
       <Card className="p-4 transition-shadow hover:shadow-md">
         <div className="flex items-start gap-3">
-          <MedicineThumb id={medicine.id} />
+          <MedicineThumb id={medicine.id} name={medicine.name} />
           <div className="flex-1 min-w-0 space-y-2">
             <h4 className="font-semibold text-navy truncate">{medicine.nameAr}</h4>
             <p className="text-sm text-muted-foreground">{medicine.activeIngredient} • {medicine.strength}</p>

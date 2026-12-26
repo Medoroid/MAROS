@@ -77,6 +77,10 @@ function SettingsForm({ initial, readOnly, busy, error, onSave, tr }) {
   const [form, setForm] = useState({
     platformName: initial.platformName ?? "",
     supportEmail: initial.supportEmail ?? "",
+    supportPhone: initial.supportPhone ?? "",
+    defaultCurrency: initial.defaultCurrency ?? "EGP",
+    taxRate: initial.taxRate ?? 14,
+    defaultShippingFee: initial.defaultShippingFee ?? 25,
     activityRetentionDays: initial.activityRetentionDays ?? 180,
     platformNotice: initial.platformNotice ?? "",
   });
@@ -107,6 +111,18 @@ function SettingsForm({ initial, readOnly, busy, error, onSave, tr }) {
             disabled={inputDisabled}
             required
           />
+        </DashField>
+        <DashField label={tr("رقم الدعم", "Support phone")} hint={tr("رقم وهمي للعرض فقط.", "Demo-only number.")}>
+          <DashInput dir="ltr" className="text-start" value={form.supportPhone} onChange={(e) => setForm((f) => ({ ...f, supportPhone: e.target.value }))} disabled={inputDisabled} maxLength={30} />
+        </DashField>
+        <DashField label={tr("العملة الافتراضية", "Default currency")} hint={tr("رمز العملة المعتمد.", "Currency code used across the platform.")}>
+          <DashInput dir="ltr" className="text-start" value={form.defaultCurrency} onChange={(e) => setForm((f) => ({ ...f, defaultCurrency: e.target.value }))} disabled={inputDisabled} maxLength={10} />
+        </DashField>
+        <DashField label={tr("معدل الضريبة (%)", "Tax rate (%)")} hint={tr("مثال: 14.", "Example: 14.")}>
+          <DashInput type="number" min="0" max="100" value={form.taxRate} onChange={(e) => setForm((f) => ({ ...f, taxRate: Number(e.target.value) || 0 }))} disabled={inputDisabled} required />
+        </DashField>
+        <DashField label={tr("رسوم التوصيل الافتراضية", "Default shipping fee")} hint={tr("مثال: 25 ج.م.", "Example: 25 EGP.")}>
+          <DashInput type="number" min="0" value={form.defaultShippingFee} onChange={(e) => setForm((f) => ({ ...f, defaultShippingFee: Number(e.target.value) || 0 }))} disabled={inputDisabled} required />
         </DashField>
         <div className="flex items-end">
           <div className="w-full rounded border bg-muted/30 px-3 py-2 text-[10px] leading-5 text-muted-foreground">

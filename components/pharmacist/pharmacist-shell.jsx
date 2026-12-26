@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   Building2,
   ChevronLeft,
@@ -11,9 +12,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
+  RotateCcw,
   Scale,
   Search,
   ShoppingCart,
+  Store,
+  Tag,
+  Truck,
   Users,
   Warehouse,
   X,
@@ -42,7 +48,17 @@ const supplyNav = [
   { to: "/pharmacist/profile", label: "الملف والصيدلية", icon: Building2 },
 ];
 
-const nav = [dashboardLink, ...patientNav, ...supplyNav];
+/** Operational management pages. */
+const operationsNav = [
+  { to: "/pharmacist/inventory", label: "المخزون", icon: Package },
+  { to: "/pharmacist/suppliers", label: "الموردون", icon: Store },
+  { to: "/pharmacist/offers", label: "العروض", icon: Tag },
+  { to: "/pharmacist/shipments", label: "الشحنات", icon: Truck },
+  { to: "/pharmacist/returns", label: "المرتجعات", icon: RotateCcw },
+  { to: "/pharmacist/reports", label: "التقارير", icon: BarChart3 },
+];
+
+const nav = [dashboardLink, ...patientNav, ...supplyNav, ...operationsNav];
 const mobilePrimary = [dashboardLink, patientNav[0], supplyNav[2], supplyNav[3]];
 
 function isActive(path, to) {
@@ -76,6 +92,8 @@ function NavLinks({ path, onNavigate }) {
       {patientNav.map((item) => <NavLink key={item.to} item={item} path={path} onNavigate={onNavigate} />)}
       <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wide text-white/45">توريد المخازن</p>
       {supplyNav.map((item) => <NavLink key={item.to} item={item} path={path} onNavigate={onNavigate} />)}
+      <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wide text-white/45">التشغيل</p>
+      {operationsNav.map((item) => <NavLink key={item.to} item={item} path={path} onNavigate={onNavigate} />)}
     </>
   );
 }

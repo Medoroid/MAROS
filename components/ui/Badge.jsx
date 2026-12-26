@@ -67,7 +67,12 @@ export const StockBadge = ({ stock, className }) => {
     low: { variant: "stock_low", label: "كمية محدودة", dot: "warning" },
     out: { variant: "stock_out", label: "غير متوفر حاليًا", dot: "destructive" },
   };
-  const config = map[stock] || map.out;
+  const aliases = {
+    in_stock: "in",
+    low_stock: "low",
+    out_of_stock: "out",
+  };
+  const config = map[aliases[stock] || stock] || map.out;
   return <Badge variant={config.variant} dot={config.dot} className={className}>{config.label}</Badge>;
 };
 

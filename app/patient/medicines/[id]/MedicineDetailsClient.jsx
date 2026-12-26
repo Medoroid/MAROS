@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Heart, Share2, MapPin, Truck, Pill, Factory, Tag, ChevronLeft, ChevronRight, Clock, Phone } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { n, egp, patientService } from "@/lib/services/patient";
 export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const medicineId = propMedicineId || params.id;
 
   const [medicine, setMedicine] = useState(null);
@@ -24,6 +25,9 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
   const [loadError, setLoadError] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
+  const handledAddToCart = useRef(null);
 
   const loadMedicineDetails = useCallback(async () => {
     setLoading(true);
@@ -59,6 +63,65 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
     return () => clearTimeout(timer);
   }, [checkSavedStatus, loadMedicineDetails]);
 
+  const addOfferToCart = useCallback(async (offerId, { once = false } = {}) => {
+    if (addingRef.current) return false;
+    addingRef.current = true;
+    setAdding(true);
+    try {
+      const cart = await patientService.getCart();
+      const existing = cart.items.find((item) => item.offerId === offerId);
+      if (existing && once) {
+        toast.info("الدواء موجود بالفعل في السلة");
+        return true;
+      }
+      if (existing && existing.quantity >= 3) {
+        toast.error("الحد الأقصى للكمية هو ٣");
+        return false;
+      }
+      await patientService.addToCart(offerId, 1);
+      toast.success("تمت إضافة الدواء إلى السلة");
+      return true;
+    } catch (error) {
+      toast.error(error?.message || "تعذر إضافة الدواء إلى السلة");
+      return false;
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
+  }, []);
+
+  // Pharmacy cards can link with either an offer ID or a pharmacy ID.
+  // Consume the intent exactly once and replace the current history entry so
+  // refreshing or navigating back cannot replay the add.
+  useEffect(() => {
+    const addToCartParam = searchParams.get("addToCart");
+    if (!addToCartParam) {
+      handledAddToCart.current = null;
+      return;
+    }
+    if (loading || !medicine || String(medicine.id) !== String(medicineId)) return;
+
+    const requestKey = searchParams.toString();
+    if (handledAddToCart.current === requestKey) return;
+    handledAddToCart.current = requestKey;
+
+    const wanted = String(addToCartParam);
+    const offer = offers.find((candidate) => String(candidate.id) === wanted)
+      || offers.find((candidate) => String(candidate.pharmacyId) === wanted);
+    const remaining = new URLSearchParams(searchParams.toString());
+    remaining.delete("addToCart");
+    remaining.delete("pharmacy");
+    const query = remaining.toString();
+    const cleanPath = `/patient/medicines/${medicineId}${query ? `?${query}` : ""}`;
+    if (!offer || offer.availability === "out_of_stock") {
+      toast.error("هذا العرض غير متاح حالياً");
+      router.replace(cleanPath);
+      return;
+    }
+
+    addOfferToCart(offer.id, { once: true }).finally(() => router.replace(cleanPath));
+  }, [searchParams, loading, medicine, offers, medicineId, router, addOfferToCart]);
+
   const toggleSave = async () => {
     try {
       if (isSaved) {
@@ -74,14 +137,8 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
     }
   };
 
-  const addOfferToCart = async (offerId) => {
-    try {
-      await patientService.addToCart(offerId, 1);
-      toast.success("تمت إضافة الدواء إلى السلة");
-      router.push("/patient/cart");
-    } catch (error) {
-      toast.error(error.message);
-    }
+  const openCartAfterAdd = async (offerId) => {
+    if (await addOfferToCart(offerId)) router.push("/patient/cart");
   };
 
   const shareMedicine = async () => {
@@ -142,7 +199,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
             {/* Image Gallery */}
             <div className="flex-shrink-0 w-full md:w-64">
               <div className="aspect-square rounded-xl bg-muted/50 flex items-center justify-center overflow-hidden relative">
-                <MedicineThumb id={medicine.id} className="size-full" />
+                <MedicineThumb id={medicine.id} name={medicine.name} className="size-full" />
                 {medicine.requiresPrescription && (
                   <div className="absolute top-3 start-3">
                     <RxBadge />
@@ -156,7 +213,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
                     onClick={() => setActiveImage(i - 1)}
                     className={cn("size-16 rounded-lg border-2 transition-colors", activeImage === i - 1 ? "border-navy" : "border-border")}
                   >
-                    <MedicineThumb id={medicine.id} className="size-full opacity-70" />
+                    <MedicineThumb id={medicine.id} name={medicine.name} className="size-full opacity-70" />
                   </button>
                 ))}
               </div>
@@ -253,7 +310,7 @@ export default function MedicineDetailsClient({ medicineId: propMedicineId }) {
         ) : (
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {sortedOffers.map((offer, index) => (
-              <PharmacyOfferRow key={offer.id} offer={offer} rank={index + 1} medicine={medicine} />
+              <PharmacyOfferRow key={offer.id} offer={offer} rank={index + 1} onAddToCart={openCartAfterAdd} adding={adding} />
             ))}
           </div>
         )}
@@ -288,12 +345,11 @@ function DetailItem({ label, value, icon: Icon }) {
   );
 }
 
-function PharmacyOfferRow({ offer, rank, medicine }) {
+function PharmacyOfferRow({ offer, rank, onAddToCart, adding }) {
   const isBest = rank === 1;
   const pharmacyUrl = "/patient/pharmacies/" + offer.pharmacyId;
   return (
-    <Link
-      href={pharmacyUrl}
+    <div
       className={cn("flex items-center gap-4 p-4 surface transition-all hover:shadow-md", isBest && "border-teal/30 bg-teal/5")}
     >
       <div className={cn("flex items-start gap-4 flex-1 min-w-0", isBest && "border-r-0 md:border-r md:border-teal/30 md:pr-6")}>
@@ -302,7 +358,7 @@ function PharmacyOfferRow({ offer, rank, medicine }) {
         </div>
         <div className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-navy truncate">{offer.pharmacy?.name}</span>
+            <Link href={pharmacyUrl} className="font-semibold text-navy truncate hover:text-teal hover:underline">{offer.pharmacy?.name}</Link>
             {isBest && <Badge variant="success" size="sm">أفضل سعر</Badge>}
             {offer.pharmacy?.isOpen ? (
               <Badge variant="success" size="sm">مفتوح الآن</Badge>
@@ -348,14 +404,14 @@ function PharmacyOfferRow({ offer, rank, medicine }) {
             <Button variant="outline" size="sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.open("/patient/pharmacies/" + offer.pharmacyId, "_blank"); }}>
               تفاصيل الصيدلية
             </Button>
-            <Button size="sm" variant={offer.availability === "out_of_stock" ? "outline" : "primary"} disabled={offer.availability === "out_of_stock"} onClick={(e) => { e.preventDefault(); e.stopPropagation(); addOfferToCart(offer.id); }}>
+            <Button size="sm" variant={offer.availability === "out_of_stock" ? "outline" : "primary"} disabled={adding || offer.availability === "out_of_stock"} onClick={() => onAddToCart?.(offer.id)}>
               <Pill className="size-3.5 me-1" />
               أضف للسلة
             </Button>
           </div>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 

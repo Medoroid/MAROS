@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
  *  from the same Next.js 16.4.6 tree as the delivered app. */
 export default defineConfig({
   testDir: "./tests",
+  // tests/unit belongs to Vitest; Playwright must only collect E2E specs.
+  testIgnore: ["**/unit/**"],
   timeout: 180_000,
   expect: { timeout: 30_000 },
   fullyParallel: false,

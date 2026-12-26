@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { LoadingState } from "@/components/ui";
 import OrderDetailsClientWrapper from "./OrderDetailsClientWrapper";
 
 export const metadata = { title: "تفاصيل الطلب — بوابة المريض" };
@@ -8,5 +10,9 @@ export async function generateStaticParams() {
 }
 
 export default function PatientOrderDetailsPage() {
-  return <OrderDetailsClientWrapper />;
+  return (
+    <Suspense fallback={<LoadingState message="جاري تحميل تفاصيل الطلب..." />}>
+      <OrderDetailsClientWrapper />
+    </Suspense>
+  );
 }

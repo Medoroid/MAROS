@@ -147,10 +147,8 @@ export function PatientShell({ children }) {
       {/* Desktop sidebar — RTL: fixed to the inline-end (right) */}
       <aside className="fixed inset-y-0 end-0 z-40 hidden w-60 flex-col bg-navy text-white md:flex">
         <div className="flex h-16 items-center border-b border-white/10 px-4">
-          <Link href="/patient/dashboard" aria-label="MARO — بوابة المريض">
-            <Logo />
-            <span className="block text-[10px] text-white/60 ms-2">بوابة المريض</span>
-          </Link>
+          <Logo href="/patient/dashboard" />
+          <span className="block text-[10px] text-white/60 ms-2">بوابة المريض</span>
         </div>
         <nav aria-label="التنقل الرئيسي" className="flex-1 space-y-1 overflow-y-auto p-3">
           {nav.map((item) => (
